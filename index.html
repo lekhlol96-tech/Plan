@@ -311,7 +311,7 @@
         <div class="dropzone-icon">📸</div>
         <div><strong>Нажми сюда</strong> или перетащи фото плана работы</div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
-          JPG, PNG, WEBP. Заказчики и марки металла подставляются из общих словарей.
+          JPG, PNG, WEBP. Оставляем только строки с марками и заказчиками.
         </div>
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
@@ -332,12 +332,12 @@
             <option value="soft">Мягкий (без порога)</option>
             <option value="raw">Без обработки</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="cleanOcrBtn" disabled>Авточистка марок</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="cleanOcrBtn" disabled>Только марки и заказчики</button>
         </div>
         <div class="progress-bar" id="ocrProgressBar">
           <div class="progress-fill" id="ocrProgressFill"></div>
         </div>
-        <textarea id="ocrText" placeholder="Текст с фото целиком (можно поправить вручную)..."></textarea>
+        <textarea id="ocrText" placeholder="Здесь останутся только строки с марками и заказчиками..."></textarea>
       </div>
 
       <div class="form-group">
@@ -549,10 +549,22 @@
 
   function foldConfusables(str) {
     return normalizeTagName(str)
+      .replace(/X/g, 'Х')
+      .replace(/H/g, 'Н')
+      .replace(/B/g, 'В')
+      .replace(/M/g, 'М')
+      .replace(/T/g, 'Т')
+      .replace(/P/g, 'Р')
+      .replace(/C/g, 'С')
+      .replace(/K/g, 'К')
+      .replace(/A/g, 'А')
+      .replace(/E/g, 'Е')
+      .replace(/S/g, '5')
+      .replace(/I/g, '1')
       .replace(/З/g, '3')
       .replace(/[ОO]/g, '0')
       .replace(/Б/g, '6')
-      .replace(/[^А-ЯA-Z0-9-]/g, '');
+      .replace(/[^А-Я0-9-]/g, '');
   }
 
   function getInputForKind(kind) {
@@ -744,6 +756,7 @@
       const normTag = normalizeTagName(tag);
       const compactTag = normTag.replace(/[^А-ЯA-Z0-9-]+/g, '');
       const foldedTag = foldConfusables(tag);
+      const tailTag = foldedTag.replace(/^[А-Я]{1,2}/, '');
 
       const exactHit =
         tokens.includes(normTag) ||
@@ -752,29 +765,59 @@
 
       const confusableHit =
         foldedTag.length >= 4 &&
-        (foldedTokens.includes(foldedTag) || foldedText.includes(foldedTag));
+        (foldedTokens.includes(foldedTag) ||
+          foldedText.includes(foldedTag) ||
+          (kind === 'alloy' && tailTag.length >= 3 && foldedTokens.some(t => t.endsWith(tailTag))));
 
       if (exactHit || confusableHit) {
         if (!found.includes(normTag)) found.push(normTag);
         return;
       }
 
-      // Сомнительные совпадения: близкий токен без автоподстановки
       if (foldedTag.length >= 4) {
-        const prefixTag = foldedTag.slice(0, 2);
         const isSuspect = foldedTokens.some(tok => {
-          if (tok.length < 3 || Math.abs(tok.length - foldedTag.length) > 2) return false;
+          if (tok.length < 3 || Math.abs(tok.length - foldedTag.length) > 3) return false;
           const dist = levenshteinDistance(tok, foldedTag);
-          if (kind === 'alloy') {
-            return dist === 1 && tok.startsWith(prefixTag);
-          }
-          return dist <= 2 && Math.max(tok.length, foldedTag.length) >= 4 && (1 - dist / Math.max(tok.length, foldedTag.length)) >= 0.65;
+          const ratio = 1 - dist / Math.max(tok.length, foldedTag.length);
+          return ratio >= 0.55;
         });
         if (isSuspect && !suspects.includes(normTag)) suspects.push(normTag);
       }
     });
 
     return { found, suspects };
+  }
+
+  function filterRelevantLines(rawText, matchedCustomers, matchedAlloys, suspectCustomers, suspectAlloys) {
+    const candidates = [
+      ...matchedCustomers,
+      ...matchedAlloys,
+      ...suspectCustomers,
+      ...suspectAlloys
+    ].map(foldConfusables).filter(Boolean);
+
+    const lines = (rawText || '')
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const kept = lines.filter(line => {
+      const foldedLine = foldConfusables(line);
+      if (!foldedLine) return false;
+      const hasCandidate = candidates.some(tag => {
+        const tail = tag.replace(/^[А-Я]{1,2}/, '');
+        return foldedLine.includes(tag) || (tail.length >= 3 && foldedLine.includes(tail));
+      });
+      if (hasCandidate) return true;
+      return /[А-ЯЁ]{2,}\d{2,}|\d{2,}[А-ЯЁ]{2,}/i.test(line);
+    });
+
+    if (kept.length) return kept.join('\n');
+
+    const summary = [];
+    if (matchedCustomers.length) summary.push(`Заказчики: ${matchedCustomers.join(', ')}`);
+    if (matchedAlloys.length) summary.push(`Марки: ${matchedAlloys.join(', ')}`);
+    return summary.join('\n');
   }
 
   function extractTagsFromOcr(text) {
@@ -922,8 +965,8 @@
       });
 
       const cleaned = cleanFactoryOcrText(result.data.text || '');
-      ocrText.value = cleaned;
       const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
+      ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
 
       const parts = [];
       if (customers.length) parts.push(`заказчики: ${customers.join(', ')}`);
@@ -933,7 +976,7 @@
 
       ocrStatusText.textContent = parts.length
         ? `Готово. ${parts.join(' | ')}`
-        : (cleaned ? 'Готово. Теги не найдены — выбери в словаре.' : 'Текст не найден — впиши вручную.');
+        : (ocrText.value ? 'Готово. Выбери теги в словаре.' : 'Марки и заказчики не найдены — выбери вручную.');
     } catch (err) {
       console.error(err);
       ocrStatusText.textContent = 'Ошибка OCR. Заполните поля вручную.';
@@ -946,9 +989,10 @@
 
   runOcrBtn.addEventListener('click', runOCR);
   cleanOcrBtn.addEventListener('click', () => {
-    ocrText.value = cleanFactoryOcrText(ocrText.value);
-    const { customers, alloys } = extractTagsFromOcr(ocrText.value);
-    showToast(`Найдено: ${[...customers, ...alloys].join(', ') || 'ничего'}`, 'info');
+    const cleaned = cleanFactoryOcrText(ocrText.value);
+    const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
+    ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
+    showToast(`Оставлены строки с тегами (${[...customers, ...alloys].join(', ') || 'проверь словарь'})`, 'info');
   });
 
   // Сохранение плана в Supabase
