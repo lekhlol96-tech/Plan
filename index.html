@@ -36,13 +36,13 @@
     }
 
     header {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 100;
-      padding: 14px 20px;
+      padding: 12px 18px;
     }
 
     .header-inner {
@@ -52,82 +52,97 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 700; }
     .logo-badge {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 10px;
       background: linear-gradient(135deg, var(--accent), #6366f1);
-      display: grid; place-items: center; font-size: 1.1rem;
+      display: grid; place-items: center; font-size: 1.05rem;
     }
 
     nav {
       display: flex; gap: 6px; flex-wrap: wrap;
-      background: var(--bg); padding: 5px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border);
     }
 
     .nav-btn {
       background: transparent; border: none; color: var(--text-muted);
-      padding: 8px 14px; border-radius: 9px; font-size: 0.92rem; font-weight: 600;
-      cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 9px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 6px;
     }
 
     .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
     .nav-btn.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59,130,246,0.35); }
 
-    .counter { background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 20px; font-size: 0.76rem; }
+    .counter { background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 20px; font-size: 0.75rem; }
 
-    .auth-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .user-email { font-size: 0.85rem; color: var(--text-muted); max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .auth-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-email { font-size: 0.84rem; color: var(--text-muted); max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 26px 18px 60px; flex: 1; }
+    main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 16px 60px; flex: 1; }
 
     .tab-section { display: none; opacity: 0; transform: translateY(12px); transition: opacity 0.25s ease, transform 0.25s ease; }
     .tab-section.active { display: block; }
     .tab-section.visible { opacity: 1; transform: translateY(0); }
 
-    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-    .section-title { font-size: 1.45rem; font-weight: 700; }
+    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-title { font-size: 1.4rem; font-weight: 700; }
 
     .upload-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 22px; max-width: 720px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      padding: 20px; max-width: 760px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
     }
 
     .dropzone {
-      border: 2px dashed var(--border); border-radius: 12px; padding: 32px 18px;
+      border: 2px dashed var(--border); border-radius: 12px; padding: 28px 16px;
       text-align: center; cursor: pointer; transition: var(--transition);
-      background: rgba(15,23,42,0.5); margin-bottom: 16px;
+      background: rgba(15,23,42,0.5); margin-bottom: 14px;
     }
 
     .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(59,130,246,0.08); }
-    .dropzone-icon { font-size: 2.3rem; margin-bottom: 6px; }
+    .dropzone-icon { font-size: 2.2rem; margin-bottom: 6px; }
 
     #previewContainer {
-      display: none; margin-bottom: 16px; border-radius: 12px; overflow: hidden;
+      display: none; margin-bottom: 14px; border-radius: 12px; overflow: hidden;
       border: 1px solid var(--border); background: #000; text-align: center;
     }
-    #imagePreview { max-height: 280px; max-width: 100%; object-fit: contain; }
+    #imagePreview { max-height: 300px; max-width: 100%; object-fit: contain; }
 
     .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 0.86rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+    label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
 
-    input[type="text"], input[type="email"], input[type="password"], textarea, .search-input {
+    input[type="text"], input[type="email"], input[type="password"], select, textarea, .search-input {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 11px 13px; border-radius: 10px; font-size: 0.95rem; transition: var(--transition); outline: none;
+      padding: 10px 13px; border-radius: 10px; font-size: 0.94rem; transition: var(--transition); outline: none;
     }
 
-    input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
-    textarea { resize: vertical; min-height: 82px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+    textarea { resize: vertical; min-height: 88px; }
 
-    .ocr-box { background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
-    .ocr-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; }
+    .customer-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+
+    .chip-btn {
+      background: rgba(15,23,42,0.8); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+
+    .chip-btn:hover { border-color: var(--accent); background: rgba(59,130,246,0.18); }
+
+    .ocr-box { background: rgba(15,23,42,0.72); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+    .ocr-status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; }
+    .ocr-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .ocr-controls select { width: auto; min-width: 170px; padding: 7px 10px; font-size: 0.85rem; }
+
     .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; display: none; margin-bottom: 8px; }
     .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
 
     .btn {
-      border: none; padding: 10px 18px; border-radius: 10px; font-size: 0.93rem; font-weight: 600;
+      border: none; padding: 10px 16px; border-radius: 10px; font-size: 0.92rem; font-weight: 600;
       cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -140,9 +155,9 @@
     .btn-secondary:hover:not(:disabled) { background: var(--border); }
     .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
     .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
+    .btn-sm { padding: 7px 11px; font-size: 0.83rem; }
 
-    .search-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+    .search-bar { display: flex; gap: 10px; margin-bottom: 18px; }
     .search-input-wrap { flex: 1; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
@@ -169,7 +184,7 @@
     .card-note { font-size: 0.9rem; color: #cbd5e1; line-height: 1.4; }
     .card-ocr {
       background: rgba(15,23,42,0.65); border: 1px solid var(--border); padding: 8px 10px;
-      border-radius: 8px; font-size: 0.8rem; color: var(--text-muted); max-height: 72px;
+      border-radius: 8px; font-size: 0.8rem; color: var(--text-muted); max-height: 84px;
       overflow-y: auto; white-space: pre-wrap;
     }
 
@@ -179,7 +194,7 @@
     }
 
     .empty-state {
-      grid-column: 1 / -1; text-align: center; padding: 48px 20px; color: var(--text-muted);
+      grid-column: 1 / -1; text-align: center; padding: 44px 20px; color: var(--text-muted);
       background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
     }
 
@@ -267,7 +282,7 @@
         <div class="dropzone-icon">📸</div>
         <div><strong>Нажми сюда</strong> или перетащи фото плана работы</div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
-          JPG, PNG, WEBP. Текст распознаётся автоматически.
+          JPG, PNG, WEBP. План распознаётся целиком, заказчики подставляются в поиск.
         </div>
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
@@ -279,12 +294,21 @@
       <div class="ocr-box">
         <div class="ocr-status">
           <span id="ocrStatusText">Распознавание текста (OCR): ожидание фото</span>
-          <button type="button" id="runOcrBtn" class="btn btn-secondary btn-sm" disabled>Распознать ещё раз</button>
+          <button type="button" id="runOcrBtn" class="btn btn-secondary btn-sm" disabled>Распознать заново</button>
+        </div>
+        <div class="ocr-controls">
+          <label for="ocrPreset" style="margin:0;">Режим:</label>
+          <select id="ocrPreset">
+            <option value="table" selected>Контраст (таблицы / цифры)</option>
+            <option value="soft">Мягкий (без порога)</option>
+            <option value="raw">Без обработки</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="cleanOcrBtn" disabled>Авточистка марок</button>
         </div>
         <div class="progress-bar" id="ocrProgressBar">
           <div class="progress-fill" id="ocrProgressFill"></div>
         </div>
-        <textarea id="ocrText" placeholder="Текст с фото (можно поправить вручную)..."></textarea>
+        <textarea id="ocrText" placeholder="Текст с фото целиком (можно поправить вручную)..."></textarea>
       </div>
 
       <div class="form-group">
@@ -293,8 +317,9 @@
       </div>
 
       <div class="form-group">
-        <label for="planNote">Комментарий / марки стали / теги</label>
-        <textarea id="planNote" placeholder="Например: 40Х, 20Х13, нагрев 1180°C"></textarea>
+        <label for="planNote">Заказчики / теги для поиска (подхватываются из фото автоматически)</label>
+        <input type="text" id="planNote" placeholder="Например: МЦЕНСК, НСИС, ЧКС" />
+        <div class="customer-chips" id="customerChips"></div>
       </div>
 
       <button type="button" id="savePlanBtn" class="btn btn-primary">Сохранить план в работу</button>
@@ -345,11 +370,13 @@
   const SUPABASE_URL = 'https://dlfdklkqyigxfkbpqjop.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zRHw5xW6r5z7dzSmQLSf5Q_mB6gdKY5';
   const BUCKET_NAME = 'plan-photos';
+  const KNOWN_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let currentUser = null;
   let currentFile = null;
+  let loadedImg = null;
   let cachedPlans = [];
   let realtimeChannel = null;
 
@@ -396,7 +423,8 @@
 
   // Авторизация
   const authModal = document.getElementById('authModal');
-  document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.add('open'));
+  window.openAuthModal = () => authModal.classList.add('open');
+  document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
   document.getElementById('authClose').addEventListener('click', () => authModal.classList.remove('open'));
   authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.remove('open'); });
 
@@ -440,12 +468,51 @@
     }
   }
 
-  // Загрузка фото + OCR
+  // Заказчики: чипы и автоподхват из OCR
+  const planNoteInput = document.getElementById('planNote');
+  const customerChipsEl = document.getElementById('customerChips');
+
+  function addCustomerTag(tag) {
+    const cleanTag = tag.trim().toUpperCase();
+    if (!cleanTag) return;
+    const existing = planNoteInput.value
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const exists = existing.some(item => item.toUpperCase() === cleanTag);
+    if (!exists) {
+      existing.push(cleanTag);
+      planNoteInput.value = existing.join(', ');
+    }
+  }
+
+  KNOWN_CUSTOMERS.forEach(name => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-btn';
+    btn.textContent = `+ ${name}`;
+    btn.addEventListener('click', () => addCustomerTag(name));
+    customerChipsEl.appendChild(btn);
+  });
+
+  function extractCustomersToNote(text) {
+    const upper = (text || '').toUpperCase();
+    const found = KNOWN_CUSTOMERS.filter(name => {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      return new RegExp(`(?:^|[^А-ЯЁA-Z0-9])${escaped}(?=$|[^А-ЯЁA-Z0-9])`, 'u').test(upper);
+    });
+    found.forEach(addCustomerTag);
+    return found;
+  }
+
+  // Загрузка фото + OCR целиком
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   const previewContainer = document.getElementById('previewContainer');
   const imagePreview = document.getElementById('imagePreview');
   const runOcrBtn = document.getElementById('runOcrBtn');
+  const cleanOcrBtn = document.getElementById('cleanOcrBtn');
+  const ocrPreset = document.getElementById('ocrPreset');
   const ocrStatusText = document.getElementById('ocrStatusText');
   const ocrProgressBar = document.getElementById('ocrProgressBar');
   const ocrProgressFill = document.getElementById('ocrProgressFill');
@@ -469,36 +536,103 @@
       return;
     }
     currentFile = file;
-    const url = URL.createObjectURL(file);
-    imagePreview.src = url;
-    previewContainer.style.display = 'block';
-    runOcrBtn.disabled = false;
-    runOCR(file);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img;
+        imagePreview.src = e.target.result;
+        previewContainer.style.display = 'block';
+        runOcrBtn.disabled = false;
+        cleanOcrBtn.disabled = false;
+        runOCR();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
   }
 
-  async function runOCR(source) {
+  function buildPreprocessedCanvas() {
+    const sw = loadedImg.naturalWidth;
+    const sh = loadedImg.naturalHeight;
+    const preset = ocrPreset.value;
+    const scale = preset === 'raw' ? 1 : (sw < 1400 ? 2 : 1.35);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(sw * scale);
+    canvas.height = Math.round(sh * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(loadedImg, 0, 0, canvas.width, canvas.height);
+
+    if (preset === 'raw') return canvas;
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+
+    if (preset === 'soft') {
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const v = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+    } else {
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const v = gray < 175 ? 0 : 255;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  }
+
+  function cleanFactoryOcrText(raw) {
+    return raw
+      .replace(/[|]/g, ' ')
+      .replace(/(\b(?:Ф|\$)\s*(?=\d{2,3}\b))/g, 'Ø ')
+      .replace(/\b(?:пол\s*HIRE|пол\s*H1RE)\b/gi, 'НПЦ РК')
+      .replace(/\+\s*=\s*(?=\d{3,4}\s*°?C)/g, 't = ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  async function runOCR() {
+    if (!loadedImg) return;
     if (typeof Tesseract === 'undefined') {
       ocrStatusText.textContent = 'OCR недоступен. Заполните текст вручную.';
       return;
     }
+
     ocrProgressBar.style.display = 'block';
     ocrProgressFill.style.width = '5%';
-    ocrStatusText.textContent = 'Загрузка модуля распознавания...';
+    ocrStatusText.textContent = 'Читаю план целиком...';
     runOcrBtn.disabled = true;
 
     try {
-      const result = await Tesseract.recognize(source, 'rus+eng', {
+      const processedCanvas = buildPreprocessedCanvas();
+      const result = await Tesseract.recognize(processedCanvas, 'rus+eng', {
+        tessedit_pageseg_mode: '6',
         logger: (m) => {
           if (m.status === 'recognizing text') {
             const pct = Math.round(m.progress * 100);
             ocrProgressFill.style.width = `${pct}%`;
-            ocrStatusText.textContent = `Читаю текст с фото: ${pct}%`;
+            ocrStatusText.textContent = `Распознавание: ${pct}%`;
           }
         }
       });
-      const cleaned = result.data.text.trim();
+
+      const cleaned = cleanFactoryOcrText(result.data.text || '');
       ocrText.value = cleaned;
-      ocrStatusText.textContent = cleaned ? 'Текст распознан.' : 'Текст не найден — можно вписать вручную.';
+      const detected = extractCustomersToNote(cleaned);
+
+      ocrStatusText.textContent = detected.length
+        ? `Готово. Найдены заказчики: ${detected.join(', ')}`
+        : (cleaned ? 'Готово. Заказчиков не нашёл — выбери кнопкой ниже.' : 'Текст не найден — впиши вручную.');
     } catch (err) {
       console.error(err);
       ocrStatusText.textContent = 'Ошибка OCR. Заполните поля вручную.';
@@ -509,13 +643,18 @@
     }
   }
 
-  runOcrBtn.addEventListener('click', () => { if (currentFile) runOCR(currentFile); });
+  runOcrBtn.addEventListener('click', runOCR);
+  cleanOcrBtn.addEventListener('click', () => {
+    ocrText.value = cleanFactoryOcrText(ocrText.value);
+    const detected = extractCustomersToNote(ocrText.value);
+    showToast(detected.length ? `Добавлены теги: ${detected.join(', ')}` : 'Авточистка применена', 'info');
+  });
 
   // Сохранение плана в Supabase
   document.getElementById('savePlanBtn').addEventListener('click', async () => {
     if (!currentUser) {
       showToast('Сначала войдите в аккаунт сотрудника', 'error');
-      authModal.classList.add('open');
+      openAuthModal();
       return;
     }
     if (!currentFile) {
@@ -538,7 +677,7 @@
 
       const { data: pubData } = sb.storage.from(BUCKET_NAME).getPublicUrl(path);
       const title = document.getElementById('planTitle').value.trim() || `План от ${new Date().toLocaleDateString('ru-RU')}`;
-      const note = document.getElementById('planNote').value.trim();
+      const note = planNoteInput.value.trim();
       const extracted = ocrText.value.trim();
 
       const { error: insertError } = await sb.from('plans').insert({
@@ -553,14 +692,16 @@
 
       showToast('План добавлен в работу', 'success');
       currentFile = null;
+      loadedImg = null;
       fileInput.value = '';
       previewContainer.style.display = 'none';
       imagePreview.src = '';
       document.getElementById('planTitle').value = '';
-      document.getElementById('planNote').value = '';
+      planNoteInput.value = '';
       ocrText.value = '';
       ocrStatusText.textContent = 'Распознавание текста (OCR): ожидание фото';
       runOcrBtn.disabled = true;
+      cleanOcrBtn.disabled = true;
 
       await fetchPlans();
       switchTab('active');
@@ -660,7 +801,11 @@
     archiveGrid.innerHTML = '';
 
     if (!currentUser) {
-      const msg = '<div class="empty-state">Войдите в аккаунт сотрудника (кнопка «Войти» в шапке), чтобы видеть общие планы цеха.</div>';
+      const msg = `
+        <div class="empty-state">
+          <div style="margin-bottom:14px; font-size:1.05rem;">Войдите в аккаунт, чтобы видеть планы цеха и загружать фото.</div>
+          <button class="btn btn-primary" style="width:auto;" onclick="openAuthModal()">Войти в аккаунт</button>
+        </div>`;
       activeGrid.innerHTML = msg;
       archiveGrid.innerHTML = msg;
       return;
