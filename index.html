@@ -121,8 +121,8 @@
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
     textarea { resize: vertical; min-height: 88px; }
 
-    .customer-chips {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    .tag-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center;
     }
 
     .chip-btn {
@@ -130,8 +130,13 @@
       padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
       cursor: pointer; transition: var(--transition);
     }
-
     .chip-btn:hover { border-color: var(--accent); background: rgba(59,130,246,0.18); }
+    .chip-btn.alloy { border-color: rgba(16,185,129,0.5); }
+
+    .add-tag-row {
+      display: flex; gap: 8px; margin-top: 8px;
+    }
+    .add-tag-row input { padding: 7px 11px; font-size: 0.86rem; }
 
     .ocr-box { background: rgba(15,23,42,0.72); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
     .ocr-status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; }
@@ -182,6 +187,7 @@
     .card-title { font-size: 1.06rem; font-weight: 700; line-height: 1.3; }
     .card-date { font-size: 0.78rem; color: var(--text-muted); }
     .card-note { font-size: 0.9rem; color: #cbd5e1; line-height: 1.4; }
+    .card-alloys { font-size: 0.85rem; color: #6ee7b7; font-weight: 600; }
     .card-ocr {
       background: rgba(15,23,42,0.65); border: 1px solid var(--border); padding: 8px 10px;
       border-radius: 8px; font-size: 0.8rem; color: var(--text-muted); max-height: 84px;
@@ -266,7 +272,7 @@
     </div>
     <div class="search-bar">
       <div class="search-input-wrap">
-        <input type="text" id="searchActive" class="search-input" placeholder="Поиск по названию, заметкам или тексту с фото..." />
+        <input type="text" id="searchActive" class="search-input" placeholder="Поиск по заказчику, марке металла, названию или тексту..." />
       </div>
     </div>
     <div id="activeGrid" class="grid"></div>
@@ -282,7 +288,7 @@
         <div class="dropzone-icon">📸</div>
         <div><strong>Нажми сюда</strong> или перетащи фото плана работы</div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
-          JPG, PNG, WEBP. План распознаётся целиком, заказчики подставляются в поиск.
+          JPG, PNG, WEBP. Заказчики и марки металла подставляются из общих словарей.
         </div>
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
@@ -317,9 +323,23 @@
       </div>
 
       <div class="form-group">
-        <label for="planNote">Заказчики / теги для поиска (подхватываются из фото автоматически)</label>
+        <label for="planNote">Заказчик (подхватывается из общего словаря при OCR)</label>
         <input type="text" id="planNote" placeholder="Например: МЦЕНСК, НСИС, ЧКС" />
-        <div class="customer-chips" id="customerChips"></div>
+        <div class="tag-chips" id="customerChips"></div>
+        <div class="add-tag-row">
+          <input type="text" id="newCustomerInput" placeholder="Новый заказчик для всех..." />
+          <button type="button" class="btn btn-secondary btn-sm" id="addCustomerBtn">+ В словарь</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="planAlloys">Марки металла (подхватываются из общего словаря при OCR)</label>
+        <input type="text" id="planAlloys" placeholder="Например: ВТ1-0, ВТ6, ХН35ВТ, ЭИ696" />
+        <div class="tag-chips" id="alloyChips"></div>
+        <div class="add-tag-row">
+          <input type="text" id="newAlloyInput" placeholder="Новая марка металла для всех..." />
+          <button type="button" class="btn btn-secondary btn-sm" id="addAlloyBtn">+ В словарь</button>
+        </div>
       </div>
 
       <button type="button" id="savePlanBtn" class="btn btn-primary">Сохранить план в работу</button>
@@ -332,7 +352,7 @@
     </div>
     <div class="search-bar">
       <div class="search-input-wrap">
-        <input type="text" id="searchArchive" class="search-input" placeholder="Умный поиск по архиву..." />
+        <input type="text" id="searchArchive" class="search-input" placeholder="Умный поиск по заказчику, марке металла или архиву..." />
       </div>
     </div>
     <div id="archiveGrid" class="grid"></div>
@@ -370,7 +390,9 @@
   const SUPABASE_URL = 'https://dlfdklkqyigxfkbpqjop.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zRHw5xW6r5z7dzSmQLSf5Q_mB6gdKY5';
   const BUCKET_NAME = 'plan-photos';
-  const KNOWN_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
+
+  const DEFAULT_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
+  const DEFAULT_ALLOYS = ['ВТ1-0', 'ВТ6', 'ХН35ВТ', 'ЭИ696'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -378,7 +400,9 @@
   let currentFile = null;
   let loadedImg = null;
   let cachedPlans = [];
+  let sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
   let realtimeChannel = null;
+  let tagsChannel = null;
 
   function showToast(message, type = 'info') {
     const container = document.getElementById('toastContainer');
@@ -468,41 +492,141 @@
     }
   }
 
-  // Заказчики: чипы и автоподхват из OCR
+  // Общие словари тегов в Supabase
   const planNoteInput = document.getElementById('planNote');
+  const planAlloysInput = document.getElementById('planAlloys');
   const customerChipsEl = document.getElementById('customerChips');
+  const alloyChipsEl = document.getElementById('alloyChips');
 
-  function addCustomerTag(tag) {
-    const cleanTag = tag.trim().toUpperCase();
-    if (!cleanTag) return;
-    const existing = planNoteInput.value
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean);
-    const exists = existing.some(item => item.toUpperCase() === cleanTag);
-    if (!exists) {
-      existing.push(cleanTag);
-      planNoteInput.value = existing.join(', ');
+  function normalizeTagName(raw) {
+    return (raw || '')
+      .toUpperCase()
+      .replace(/Ё/g, 'Е')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function addTagToInput(inputEl, tag) {
+    const clean = normalizeTagName(tag);
+    if (!clean) return;
+    const parts = inputEl.value.split(',').map(s => s.trim()).filter(Boolean);
+    if (!parts.some(p => normalizeTagName(p) === clean)) {
+      parts.push(clean);
+      inputEl.value = parts.join(', ');
     }
   }
 
-  KNOWN_CUSTOMERS.forEach(name => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip-btn';
-    btn.textContent = `+ ${name}`;
-    btn.addEventListener('click', () => addCustomerTag(name));
-    customerChipsEl.appendChild(btn);
+  function renderTagChips() {
+    customerChipsEl.innerHTML = '';
+    sharedTags.customer.forEach(name => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn';
+      btn.textContent = `+ ${name}`;
+      btn.addEventListener('click', () => addTagToInput(planNoteInput, name));
+      customerChipsEl.appendChild(btn);
+    });
+
+    alloyChipsEl.innerHTML = '';
+    sharedTags.alloy.forEach(name => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn alloy';
+      btn.textContent = `+ ${name}`;
+      btn.addEventListener('click', () => addTagToInput(planAlloysInput, name));
+      alloyChipsEl.appendChild(btn);
+    });
+  }
+
+  renderTagChips();
+
+  async function fetchSharedTags() {
+    if (!currentUser) {
+      sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
+      renderTagChips();
+      return;
+    }
+
+    const { data, error } = await sb.from('tags').select('kind, name').order('name');
+    if (error) {
+      // Если таблица tags ещё не создана, не ломаем работу приложения
+      return;
+    }
+
+    const custSet = new Set(DEFAULT_CUSTOMERS);
+    const alloySet = new Set(DEFAULT_ALLOYS);
+    (data || []).forEach(row => {
+      const norm = normalizeTagName(row.name);
+      if (!norm) return;
+      if (row.kind === 'customer') custSet.add(norm);
+      if (row.kind === 'alloy') alloySet.add(norm);
+    });
+
+    sharedTags = {
+      customer: Array.from(custSet),
+      alloy: Array.from(alloySet)
+    };
+    renderTagChips();
+  }
+
+  async function addSharedTag(kind, rawName) {
+    const clean = normalizeTagName(rawName);
+    if (!clean) return;
+    if (!currentUser) {
+      showToast('Сначала войдите в аккаунт', 'error');
+      openAuthModal();
+      return;
+    }
+
+    const { error } = await sb.from('tags').insert({ kind, name: clean });
+    if (error && !String(error.message || '').toLowerCase().includes('duplicate')) {
+      showToast(`Не удалось добавить тег: ${error.message}`, 'error');
+      return;
+    }
+
+    if (kind === 'customer') {
+      addTagToInput(planNoteInput, clean);
+    } else {
+      addTagToInput(planAlloysInput, clean);
+    }
+    await fetchSharedTags();
+    showToast(`Тег ${clean} добавлен для всех`, 'success');
+  }
+
+  document.getElementById('addCustomerBtn').addEventListener('click', async () => {
+    const inp = document.getElementById('newCustomerInput');
+    await addSharedTag('customer', inp.value);
+    inp.value = '';
   });
 
-  function extractCustomersToNote(text) {
-    const upper = (text || '').toUpperCase();
-    const found = KNOWN_CUSTOMERS.filter(name => {
-      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-      return new RegExp(`(?:^|[^А-ЯЁA-Z0-9])${escaped}(?=$|[^А-ЯЁA-Z0-9])`, 'u').test(upper);
+  document.getElementById('addAlloyBtn').addEventListener('click', async () => {
+    const inp = document.getElementById('newAlloyInput');
+    await addSharedTag('alloy', inp.value);
+    inp.value = '';
+  });
+
+  function matchTagsInText(text, list) {
+    const normText = normalizeTagName(text).replace(/\s+/g, '');
+    const spacedText = ` ${normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, ' ')} `;
+    const found = [];
+
+    list.forEach(tag => {
+      const normTag = normalizeTagName(tag);
+      const compactTag = normTag.replace(/[^А-ЯA-Z0-9-]+/g, '');
+      const re = new RegExp(`(?:^|[^А-ЯA-Z0-9-])${normTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')}(?=$|[^А-ЯA-Z0-9-])`);
+      if (re.test(spacedText) || (compactTag.length >= 4 && normText.includes(compactTag))) {
+        found.push(normTag);
+      }
     });
-    found.forEach(addCustomerTag);
     return found;
+  }
+
+  function extractTagsFromOcr(text) {
+    const customers = matchTagsInText(text, sharedTags.customer);
+    const alloys = matchTagsInText(text, sharedTags.alloy);
+    customers.forEach(c => addTagToInput(planNoteInput, c));
+    alloys.forEach(a => addTagToInput(planAlloysInput, a));
+    return { customers, alloys };
   }
 
   // Загрузка фото + OCR целиком
@@ -628,11 +752,14 @@
 
       const cleaned = cleanFactoryOcrText(result.data.text || '');
       ocrText.value = cleaned;
-      const detected = extractCustomersToNote(cleaned);
+      const { customers, alloys } = extractTagsFromOcr(cleaned);
 
-      ocrStatusText.textContent = detected.length
-        ? `Готово. Найдены заказчики: ${detected.join(', ')}`
-        : (cleaned ? 'Готово. Заказчиков не нашёл — выбери кнопкой ниже.' : 'Текст не найден — впиши вручную.');
+      const parts = [];
+      if (customers.length) parts.push(`заказчики: ${customers.join(', ')}`);
+      if (alloys.length) parts.push(`марки: ${alloys.join(', ')}`);
+      ocrStatusText.textContent = parts.length
+        ? `Готово. Найдены ${parts.join(' | ')}`
+        : (cleaned ? 'Готово. Теги не найдены — выбери кнопками ниже.' : 'Текст не найден — впиши вручную.');
     } catch (err) {
       console.error(err);
       ocrStatusText.textContent = 'Ошибка OCR. Заполните поля вручную.';
@@ -646,8 +773,8 @@
   runOcrBtn.addEventListener('click', runOCR);
   cleanOcrBtn.addEventListener('click', () => {
     ocrText.value = cleanFactoryOcrText(ocrText.value);
-    const detected = extractCustomersToNote(ocrText.value);
-    showToast(detected.length ? `Добавлены теги: ${detected.join(', ')}` : 'Авточистка применена', 'info');
+    const { customers, alloys } = extractTagsFromOcr(ocrText.value);
+    showToast(`Найдено: ${[...customers, ...alloys].join(', ') || 'ничего'}`, 'info');
   });
 
   // Сохранение плана в Supabase
@@ -678,16 +805,31 @@
       const { data: pubData } = sb.storage.from(BUCKET_NAME).getPublicUrl(path);
       const title = document.getElementById('planTitle').value.trim() || `План от ${new Date().toLocaleDateString('ru-RU')}`;
       const note = planNoteInput.value.trim();
+      const alloys = planAlloysInput.value.trim();
       const extracted = ocrText.value.trim();
 
-      const { error: insertError } = await sb.from('plans').insert({
+      const payload = {
         title,
         note,
+        alloys,
         ocr_text: extracted,
         image_path: path,
         image_url: pubData.publicUrl,
         status: 'active'
-      });
+      };
+
+      let { error: insertError } = await sb.from('plans').insert(payload);
+      if (insertError && String(insertError.message || '').includes('alloys')) {
+        const fallbackPayload = {
+          title,
+          note: alloys ? `${note}${note ? ' | ' : ''}Марки: ${alloys}` : note,
+          ocr_text: extracted,
+          image_path: path,
+          image_url: pubData.publicUrl,
+          status: 'active'
+        };
+        ({ error: insertError } = await sb.from('plans').insert(fallbackPayload));
+      }
       if (insertError) throw insertError;
 
       showToast('План добавлен в работу', 'success');
@@ -698,6 +840,7 @@
       imagePreview.src = '';
       document.getElementById('planTitle').value = '';
       planNoteInput.value = '';
+      planAlloysInput.value = '';
       ocrText.value = '';
       ocrStatusText.textContent = 'Распознавание текста (OCR): ожидание фото';
       runOcrBtn.disabled = true;
@@ -759,6 +902,7 @@
       <div class="card-title">${escapeHtml(plan.title)}</div>
       <div class="card-date">Добавлено: ${escapeHtml(dateStr)}${escapeHtml(doneMeta)}</div>
       ${plan.note ? `<div class="card-note">${escapeHtml(plan.note)}</div>` : ''}
+      ${plan.alloys ? `<div class="card-alloys">Марки: ${escapeHtml(plan.alloys)}</div>` : ''}
       ${plan.ocr_text ? `<div class="card-ocr">${escapeHtml(plan.ocr_text)}</div>` : ''}
     `;
 
@@ -786,7 +930,7 @@
 
     const filterFn = (plan, query) => {
       if (!query) return true;
-      return `${plan.title} ${plan.note || ''} ${plan.ocr_text || ''}`.toLowerCase().includes(query);
+      return `${plan.title} ${plan.note || ''} ${plan.alloys || ''} ${plan.ocr_text || ''}`.toLowerCase().includes(query);
     };
 
     const activePlans = cachedPlans.filter(p => p.status === 'active');
@@ -870,6 +1014,12 @@
       .channel('plans-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, () => fetchPlans())
       .subscribe();
+
+    if (tagsChannel) sb.removeChannel(tagsChannel);
+    tagsChannel = sb
+      .channel('tags-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tags' }, () => fetchSharedTags())
+      .subscribe();
   }
 
   // Старт
@@ -877,12 +1027,14 @@
     const { data } = await sb.auth.getSession();
     currentUser = data.session?.user || null;
     updateAuthUI();
+    await fetchSharedTags();
     await fetchPlans();
     subscribeRealtime();
 
     sb.auth.onAuthStateChange(async (_event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
+      await fetchSharedTags();
       await fetchPlans();
     });
   })();
