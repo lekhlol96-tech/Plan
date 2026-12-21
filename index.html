@@ -122,6 +122,19 @@
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
     textarea { resize: vertical; min-height: 88px; }
 
+    .suspect-bar {
+      display: none; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1); border: 1px dashed rgba(245, 158, 11, 0.55);
+    }
+    .suspect-label { font-size: 0.78rem; color: #fcd34d; font-weight: 600; margin-right: 2px; }
+    .suspect-chip {
+      background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.65);
+      color: #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+    .suspect-chip:hover { background: rgba(245, 158, 11, 0.35); }
+
     .picker-list {
       display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow-y: auto;
       padding: 4px 2px; margin: 12px 0 14px;
@@ -133,6 +146,11 @@
       cursor: pointer; transition: var(--transition);
     }
     .picker-item:hover { border-color: var(--accent); }
+    .picker-item.suspect {
+      border-color: rgba(245, 158, 11, 0.8);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
     .picker-item.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .add-tag-row { display: flex; gap: 8px; }
@@ -328,6 +346,7 @@
           <button type="button" class="btn btn-secondary btn-sm" id="openCustomersBtn">Выбрать / словарь</button>
         </div>
         <input type="text" id="planNote" placeholder="Например: МЦЕНСК, НСИС, ЧКС" />
+        <div class="suspect-bar" id="suspectCustomersBar"></div>
       </div>
 
       <div class="form-group">
@@ -336,6 +355,7 @@
           <button type="button" class="btn btn-secondary btn-sm" id="openAlloysBtn">Выбрать / словарь</button>
         </div>
         <input type="text" id="planAlloys" placeholder="Например: ВТ1-0, ВТ6, ХН35ВТ, ЭИ696" />
+        <div class="suspect-bar" id="suspectAlloysBar"></div>
       </div>
 
       <button type="button" id="savePlanBtn" class="btn btn-primary">Сохранить план в работу</button>
@@ -415,6 +435,7 @@
   let loadedImg = null;
   let cachedPlans = [];
   let sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
+  let suspectTags = { customer: [], alloy: [] };
   let activeTagKind = 'customer';
   let realtimeChannel = null;
   let tagsChannel = null;
@@ -510,6 +531,8 @@
   // Общие словари тегов + всплывающее окно выбора
   const planNoteInput = document.getElementById('planNote');
   const planAlloysInput = document.getElementById('planAlloys');
+  const suspectCustomersBar = document.getElementById('suspectCustomersBar');
+  const suspectAlloysBar = document.getElementById('suspectAlloysBar');
   const tagModal = document.getElementById('tagModal');
   const tagModalTitle = document.getElementById('tagModalTitle');
   const tagSearchInput = document.getElementById('tagSearchInput');
@@ -522,6 +545,14 @@
       .replace(/Ё/g, 'Е')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function foldConfusables(str) {
+    return normalizeTagName(str)
+      .replace(/З/g, '3')
+      .replace(/[ОO]/g, '0')
+      .replace(/Б/g, '6')
+      .replace(/[^А-ЯA-Z0-9-]/g, '');
   }
 
   function getInputForKind(kind) {
@@ -545,7 +576,11 @@
       parts.push(clean);
     }
     inputEl.value = parts.join(', ');
-    renderTagPicker();
+    suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
+    renderSuspectBars();
+    if (tagModal.classList.contains('open') && activeTagKind === kind) {
+      renderTagPicker();
+    }
   }
 
   function addTagToInput(inputEl, tag) {
@@ -558,9 +593,44 @@
     }
   }
 
+  function renderSuspectBars() {
+    const configs = [
+      { kind: 'customer', bar: suspectCustomersBar, label: 'Сомнительные заказчики:' },
+      { kind: 'alloy', bar: suspectAlloysBar, label: 'Сомнительные марки:' }
+    ];
+
+    configs.forEach(({ kind, bar, label }) => {
+      const selected = getSelectedSet(kind);
+      const list = (suspectTags[kind] || []).filter(t => !selected.has(normalizeTagName(t)));
+      bar.innerHTML = '';
+      if (!list.length) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'flex';
+      const lbl = document.createElement('span');
+      lbl.className = 'suspect-label';
+      lbl.textContent = label;
+      bar.appendChild(lbl);
+
+      list.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suspect-chip';
+        btn.textContent = `+ ${tag}`;
+        btn.addEventListener('click', () => toggleTagInInput(kind, tag));
+        bar.appendChild(btn);
+      });
+    });
+  }
+
+  planNoteInput.addEventListener('input', renderSuspectBars);
+  planAlloysInput.addEventListener('input', renderSuspectBars);
+
   function renderTagPicker() {
     const query = normalizeTagName(tagSearchInput.value);
     const selected = getSelectedSet(activeTagKind);
+    const suspects = new Set((suspectTags[activeTagKind] || []).map(normalizeTagName));
     const list = (sharedTags[activeTagKind] || []).filter(name => !query || normalizeTagName(name).includes(query));
 
     tagPickerList.innerHTML = '';
@@ -570,10 +640,13 @@
     }
 
     list.forEach(name => {
+      const norm = normalizeTagName(name);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `picker-item${selected.has(normalizeTagName(name)) ? ' selected' : ''}`;
-      btn.textContent = name;
+      const isSelected = selected.has(norm);
+      const isSuspect = !isSelected && suspects.has(norm);
+      btn.className = `picker-item${isSelected ? ' selected' : ''}${isSuspect ? ' suspect' : ''}`;
+      btn.textContent = isSuspect ? `${name} ?` : name;
       btn.addEventListener('click', () => toggleTagInInput(activeTagKind, name));
       tagPickerList.appendChild(btn);
     });
@@ -636,32 +709,93 @@
     addTagToInput(getInputForKind(activeTagKind), clean);
     newTagInput.value = '';
     await fetchSharedTags();
+    renderSuspectBars();
     renderTagPicker();
     showToast(`Тег ${clean} добавлен для всех`, 'success');
   });
 
-  function matchTagsInText(text, list) {
-    const normText = normalizeTagName(text).replace(/\s+/g, '');
-    const spacedText = ` ${normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, ' ')} `;
+  function levenshteinDistance(a, b) {
+    const lenA = a.length;
+    const lenB = b.length;
+    const dp = Array.from({ length: lenA + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= lenB; j++) dp[0][j] = j;
+    for (let i = 1; i <= lenA; i++) {
+      for (let j = 1; j <= lenB; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[lenA][lenB];
+  }
+
+  function matchTagsInText(text, list, kind = 'alloy') {
+    const tokens = normalizeTagName(text)
+      .replace(/[^А-ЯA-Z0-9-]+/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length >= 2);
+
+    const foldedTokens = tokens.map(foldConfusables);
+    const compactText = normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, '');
+    const foldedText = foldConfusables(text);
     const found = [];
+    const suspects = [];
 
     list.forEach(tag => {
       const normTag = normalizeTagName(tag);
       const compactTag = normTag.replace(/[^А-ЯA-Z0-9-]+/g, '');
-      const re = new RegExp(`(?:^|[^А-ЯA-Z0-9-])${normTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')}(?=$|[^А-ЯA-Z0-9-])`);
-      if (re.test(spacedText) || (compactTag.length >= 4 && normText.includes(compactTag))) {
-        found.push(normTag);
+      const foldedTag = foldConfusables(tag);
+
+      const exactHit =
+        tokens.includes(normTag) ||
+        tokens.includes(compactTag) ||
+        (compactTag.length >= 3 && compactText.includes(compactTag));
+
+      const confusableHit =
+        foldedTag.length >= 4 &&
+        (foldedTokens.includes(foldedTag) || foldedText.includes(foldedTag));
+
+      if (exactHit || confusableHit) {
+        if (!found.includes(normTag)) found.push(normTag);
+        return;
+      }
+
+      // Сомнительные совпадения: близкий токен без автоподстановки
+      if (foldedTag.length >= 4) {
+        const prefixTag = foldedTag.slice(0, 2);
+        const isSuspect = foldedTokens.some(tok => {
+          if (tok.length < 3 || Math.abs(tok.length - foldedTag.length) > 2) return false;
+          const dist = levenshteinDistance(tok, foldedTag);
+          if (kind === 'alloy') {
+            return dist === 1 && tok.startsWith(prefixTag);
+          }
+          return dist <= 2 && Math.max(tok.length, foldedTag.length) >= 4 && (1 - dist / Math.max(tok.length, foldedTag.length)) >= 0.65;
+        });
+        if (isSuspect && !suspects.includes(normTag)) suspects.push(normTag);
       }
     });
-    return found;
+
+    return { found, suspects };
   }
 
   function extractTagsFromOcr(text) {
-    const customers = matchTagsInText(text, sharedTags.customer);
-    const alloys = matchTagsInText(text, sharedTags.alloy);
-    customers.forEach(c => addTagToInput(planNoteInput, c));
-    alloys.forEach(a => addTagToInput(planAlloysInput, a));
-    return { customers, alloys };
+    const cust = matchTagsInText(text, sharedTags.customer, 'customer');
+    const alloy = matchTagsInText(text, sharedTags.alloy, 'alloy');
+
+    cust.found.forEach(c => addTagToInput(planNoteInput, c));
+    alloy.found.forEach(a => addTagToInput(planAlloysInput, a));
+
+    suspectTags = {
+      customer: cust.suspects.filter(s => !cust.found.includes(s)),
+      alloy: alloy.suspects.filter(s => !alloy.found.includes(s))
+    };
+    renderSuspectBars();
+
+    return {
+      customers: cust.found,
+      alloys: alloy.found,
+      suspectCustomers: suspectTags.customer,
+      suspectAlloys: suspectTags.alloy
+    };
   }
 
   // Загрузка фото + OCR целиком
@@ -695,6 +829,8 @@
       return;
     }
     currentFile = file;
+    suspectTags = { customer: [], alloy: [] };
+    renderSuspectBars();
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -787,13 +923,16 @@
 
       const cleaned = cleanFactoryOcrText(result.data.text || '');
       ocrText.value = cleaned;
-      const { customers, alloys } = extractTagsFromOcr(cleaned);
+      const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
 
       const parts = [];
       if (customers.length) parts.push(`заказчики: ${customers.join(', ')}`);
       if (alloys.length) parts.push(`марки: ${alloys.join(', ')}`);
+      const suspectCount = suspectCustomers.length + suspectAlloys.length;
+      if (suspectCount) parts.push(`сомнительных: ${suspectCount}`);
+
       ocrStatusText.textContent = parts.length
-        ? `Готово. Найдены ${parts.join(' | ')}`
+        ? `Готово. ${parts.join(' | ')}`
         : (cleaned ? 'Готово. Теги не найдены — выбери в словаре.' : 'Текст не найден — впиши вручную.');
     } catch (err) {
       console.error(err);
@@ -871,6 +1010,8 @@
       showToast('План добавлен в работу', 'success');
       currentFile = null;
       loadedImg = null;
+      suspectTags = { customer: [], alloy: [] };
+      renderSuspectBars();
       fileInput.value = '';
       previewContainer.style.display = 'none';
       imagePreview.src = '';
