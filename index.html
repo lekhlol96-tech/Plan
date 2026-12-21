@@ -111,7 +111,8 @@
     #imagePreview { max-height: 300px; max-width: 100%; object-fit: contain; }
 
     .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+    .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    label { display: block; font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
 
     input[type="text"], input[type="email"], input[type="password"], select, textarea, .search-input {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -121,22 +122,21 @@
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
     textarea { resize: vertical; min-height: 88px; }
 
-    .tag-chips {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center;
+    .picker-list {
+      display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow-y: auto;
+      padding: 4px 2px; margin: 12px 0 14px;
     }
 
-    .chip-btn {
-      background: rgba(15,23,42,0.8); border: 1px solid var(--border); color: var(--text);
-      padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    .picker-item {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
       cursor: pointer; transition: var(--transition);
     }
-    .chip-btn:hover { border-color: var(--accent); background: rgba(59,130,246,0.18); }
-    .chip-btn.alloy { border-color: rgba(16,185,129,0.5); }
+    .picker-item:hover { border-color: var(--accent); }
+    .picker-item.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    .add-tag-row {
-      display: flex; gap: 8px; margin-top: 8px;
-    }
-    .add-tag-row input { padding: 7px 11px; font-size: 0.86rem; }
+    .add-tag-row { display: flex; gap: 8px; }
+    .add-tag-row input { padding: 9px 12px; font-size: 0.9rem; }
 
     .ocr-box { background: rgba(15,23,42,0.72); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
     .ocr-status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; }
@@ -160,7 +160,7 @@
     .btn-secondary:hover:not(:disabled) { background: var(--border); }
     .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
     .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 7px 11px; font-size: 0.83rem; }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
 
     .search-bar { display: flex; gap: 10px; margin-bottom: 18px; }
     .search-input-wrap { flex: 1; }
@@ -218,9 +218,14 @@
       border-radius: 50%; cursor: pointer;
     }
 
-    .auth-card {
+    .sheet-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 24px; width: 100%; max-width: 400px; position: relative;
+      padding: 20px; width: 100%; max-width: 480px;
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .sheet-close {
+      background: rgba(255,255,255,0.12); border: none; color: #fff;
+      width: 34px; height: 34px; border-radius: 50%; font-size: 1.2rem; cursor: pointer;
     }
 
     #toastContainer {
@@ -272,7 +277,7 @@
     </div>
     <div class="search-bar">
       <div class="search-input-wrap">
-        <input type="text" id="searchActive" class="search-input" placeholder="Поиск по заказчику, марке металла, названию или тексту..." />
+        <input type="text" id="searchActive" class="search-input" placeholder="Поиск по заказчику, марке металла или тексту..." />
       </div>
     </div>
     <div id="activeGrid" class="grid"></div>
@@ -318,28 +323,19 @@
       </div>
 
       <div class="form-group">
-        <label for="planTitle">Название / номер смены / участок</label>
-        <input type="text" id="planTitle" placeholder="Например: Смена А — Ковка валов, партия №142" />
-      </div>
-
-      <div class="form-group">
-        <label for="planNote">Заказчик (подхватывается из общего словаря при OCR)</label>
+        <div class="label-row">
+          <label for="planNote">Заказчик (можно дописать вручную)</label>
+          <button type="button" class="btn btn-secondary btn-sm" id="openCustomersBtn">Выбрать / словарь</button>
+        </div>
         <input type="text" id="planNote" placeholder="Например: МЦЕНСК, НСИС, ЧКС" />
-        <div class="tag-chips" id="customerChips"></div>
-        <div class="add-tag-row">
-          <input type="text" id="newCustomerInput" placeholder="Новый заказчик для всех..." />
-          <button type="button" class="btn btn-secondary btn-sm" id="addCustomerBtn">+ В словарь</button>
-        </div>
       </div>
 
       <div class="form-group">
-        <label for="planAlloys">Марки металла (подхватываются из общего словаря при OCR)</label>
-        <input type="text" id="planAlloys" placeholder="Например: ВТ1-0, ВТ6, ХН35ВТ, ЭИ696" />
-        <div class="tag-chips" id="alloyChips"></div>
-        <div class="add-tag-row">
-          <input type="text" id="newAlloyInput" placeholder="Новая марка металла для всех..." />
-          <button type="button" class="btn btn-secondary btn-sm" id="addAlloyBtn">+ В словарь</button>
+        <div class="label-row">
+          <label for="planAlloys">Марки металла (можно дописать вручную)</label>
+          <button type="button" class="btn btn-secondary btn-sm" id="openAlloysBtn">Выбрать / словарь</button>
         </div>
+        <input type="text" id="planAlloys" placeholder="Например: ВТ1-0, ВТ6, ХН35ВТ, ЭИ696" />
       </div>
 
       <button type="button" id="savePlanBtn" class="btn btn-primary">Сохранить план в работу</button>
@@ -359,6 +355,22 @@
   </section>
 </main>
 
+<!-- Всплывающий выбор тегов и пополнение общего словаря -->
+<div id="tagModal" class="modal">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h2 id="tagModalTitle" style="font-size: 1.15rem;">Словарь</h2>
+      <button type="button" class="sheet-close" id="tagModalClose">&times;</button>
+    </div>
+    <input type="text" id="tagSearchInput" placeholder="Поиск по списку..." />
+    <div class="picker-list" id="tagPickerList"></div>
+    <div class="add-tag-row">
+      <input type="text" id="newTagInput" placeholder="Новый тег для всей команды..." />
+      <button type="button" class="btn btn-success btn-sm" id="saveNewTagBtn">+ Добавить</button>
+    </div>
+  </div>
+</div>
+
 <!-- Просмотр фото -->
 <div id="imageModal" class="modal">
   <button class="modal-close" id="modalClose">&times;</button>
@@ -367,9 +379,11 @@
 
 <!-- Вход для сотрудников -->
 <div id="authModal" class="modal">
-  <div class="auth-card">
-    <button class="modal-close" id="authClose" style="position:static; float:right; width:34px; height:34px; font-size:1.2rem;">&times;</button>
-    <h2 style="margin-bottom: 14px; font-size: 1.25rem;">Вход в ПланЗавод</h2>
+  <div class="sheet-card" style="max-width: 400px;">
+    <div class="sheet-head">
+      <h2 style="font-size: 1.2rem;">Вход в ПланЗавод</h2>
+      <button type="button" class="sheet-close" id="authClose">&times;</button>
+    </div>
     <form id="authForm">
       <div class="form-group">
         <label for="authEmail">Email</label>
@@ -401,6 +415,7 @@
   let loadedImg = null;
   let cachedPlans = [];
   let sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
+  let activeTagKind = 'customer';
   let realtimeChannel = null;
   let tagsChannel = null;
 
@@ -492,11 +507,14 @@
     }
   }
 
-  // Общие словари тегов в Supabase
+  // Общие словари тегов + всплывающее окно выбора
   const planNoteInput = document.getElementById('planNote');
   const planAlloysInput = document.getElementById('planAlloys');
-  const customerChipsEl = document.getElementById('customerChips');
-  const alloyChipsEl = document.getElementById('alloyChips');
+  const tagModal = document.getElementById('tagModal');
+  const tagModalTitle = document.getElementById('tagModalTitle');
+  const tagSearchInput = document.getElementById('tagSearchInput');
+  const tagPickerList = document.getElementById('tagPickerList');
+  const newTagInput = document.getElementById('newTagInput');
 
   function normalizeTagName(raw) {
     return (raw || '')
@@ -506,52 +524,86 @@
       .trim();
   }
 
+  function getInputForKind(kind) {
+    return kind === 'customer' ? planNoteInput : planAlloysInput;
+  }
+
+  function getSelectedSet(kind) {
+    const val = getInputForKind(kind).value || '';
+    return new Set(val.split(',').map(s => normalizeTagName(s)).filter(Boolean));
+  }
+
+  function toggleTagInInput(kind, tag) {
+    const clean = normalizeTagName(tag);
+    if (!clean) return;
+    const inputEl = getInputForKind(kind);
+    const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    const idx = parts.findIndex(p => normalizeTagName(p) === clean);
+    if (idx >= 0) {
+      parts.splice(idx, 1);
+    } else {
+      parts.push(clean);
+    }
+    inputEl.value = parts.join(', ');
+    renderTagPicker();
+  }
+
   function addTagToInput(inputEl, tag) {
     const clean = normalizeTagName(tag);
     if (!clean) return;
-    const parts = inputEl.value.split(',').map(s => s.trim()).filter(Boolean);
+    const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
     if (!parts.some(p => normalizeTagName(p) === clean)) {
       parts.push(clean);
       inputEl.value = parts.join(', ');
     }
   }
 
-  function renderTagChips() {
-    customerChipsEl.innerHTML = '';
-    sharedTags.customer.forEach(name => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip-btn';
-      btn.textContent = `+ ${name}`;
-      btn.addEventListener('click', () => addTagToInput(planNoteInput, name));
-      customerChipsEl.appendChild(btn);
-    });
+  function renderTagPicker() {
+    const query = normalizeTagName(tagSearchInput.value);
+    const selected = getSelectedSet(activeTagKind);
+    const list = (sharedTags[activeTagKind] || []).filter(name => !query || normalizeTagName(name).includes(query));
 
-    alloyChipsEl.innerHTML = '';
-    sharedTags.alloy.forEach(name => {
+    tagPickerList.innerHTML = '';
+    if (!list.length) {
+      tagPickerList.innerHTML = '<div style="color:var(--text-muted); font-size:0.86rem;">Ничего не найдено — добавь ниже.</div>';
+      return;
+    }
+
+    list.forEach(name => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip-btn alloy';
-      btn.textContent = `+ ${name}`;
-      btn.addEventListener('click', () => addTagToInput(planAlloysInput, name));
-      alloyChipsEl.appendChild(btn);
+      btn.className = `picker-item${selected.has(normalizeTagName(name)) ? ' selected' : ''}`;
+      btn.textContent = name;
+      btn.addEventListener('click', () => toggleTagInInput(activeTagKind, name));
+      tagPickerList.appendChild(btn);
     });
   }
 
-  renderTagChips();
+  function openTagModal(kind) {
+    activeTagKind = kind;
+    tagModalTitle.textContent = kind === 'customer' ? 'Заказчики (общий словарь)' : 'Марки металла (общий словарь)';
+    tagSearchInput.value = '';
+    newTagInput.value = '';
+    newTagInput.placeholder = kind === 'customer' ? 'Новый заказчик для всех...' : 'Новая марка металла для всех...';
+    renderTagPicker();
+    tagModal.classList.add('open');
+  }
+
+  document.getElementById('openCustomersBtn').addEventListener('click', () => openTagModal('customer'));
+  document.getElementById('openAlloysBtn').addEventListener('click', () => openTagModal('alloy'));
+  document.getElementById('tagModalClose').addEventListener('click', () => tagModal.classList.remove('open'));
+  tagModal.addEventListener('click', (e) => { if (e.target === tagModal) tagModal.classList.remove('open'); });
+  tagSearchInput.addEventListener('input', renderTagPicker);
 
   async function fetchSharedTags() {
     if (!currentUser) {
       sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
-      renderTagChips();
+      if (tagModal.classList.contains('open')) renderTagPicker();
       return;
     }
 
     const { data, error } = await sb.from('tags').select('kind, name').order('name');
-    if (error) {
-      // Если таблица tags ещё не создана, не ломаем работу приложения
-      return;
-    }
+    if (error) return;
 
     const custSet = new Set(DEFAULT_CUSTOMERS);
     const alloySet = new Set(DEFAULT_ALLOYS);
@@ -562,15 +614,12 @@
       if (row.kind === 'alloy') alloySet.add(norm);
     });
 
-    sharedTags = {
-      customer: Array.from(custSet),
-      alloy: Array.from(alloySet)
-    };
-    renderTagChips();
+    sharedTags = { customer: Array.from(custSet), alloy: Array.from(alloySet) };
+    if (tagModal.classList.contains('open')) renderTagPicker();
   }
 
-  async function addSharedTag(kind, rawName) {
-    const clean = normalizeTagName(rawName);
+  document.getElementById('saveNewTagBtn').addEventListener('click', async () => {
+    const clean = normalizeTagName(newTagInput.value);
     if (!clean) return;
     if (!currentUser) {
       showToast('Сначала войдите в аккаунт', 'error');
@@ -578,31 +627,17 @@
       return;
     }
 
-    const { error } = await sb.from('tags').insert({ kind, name: clean });
+    const { error } = await sb.from('tags').insert({ kind: activeTagKind, name: clean });
     if (error && !String(error.message || '').toLowerCase().includes('duplicate')) {
       showToast(`Не удалось добавить тег: ${error.message}`, 'error');
       return;
     }
 
-    if (kind === 'customer') {
-      addTagToInput(planNoteInput, clean);
-    } else {
-      addTagToInput(planAlloysInput, clean);
-    }
+    addTagToInput(getInputForKind(activeTagKind), clean);
+    newTagInput.value = '';
     await fetchSharedTags();
+    renderTagPicker();
     showToast(`Тег ${clean} добавлен для всех`, 'success');
-  }
-
-  document.getElementById('addCustomerBtn').addEventListener('click', async () => {
-    const inp = document.getElementById('newCustomerInput');
-    await addSharedTag('customer', inp.value);
-    inp.value = '';
-  });
-
-  document.getElementById('addAlloyBtn').addEventListener('click', async () => {
-    const inp = document.getElementById('newAlloyInput');
-    await addSharedTag('alloy', inp.value);
-    inp.value = '';
   });
 
   function matchTagsInText(text, list) {
@@ -759,7 +794,7 @@
       if (alloys.length) parts.push(`марки: ${alloys.join(', ')}`);
       ocrStatusText.textContent = parts.length
         ? `Готово. Найдены ${parts.join(' | ')}`
-        : (cleaned ? 'Готово. Теги не найдены — выбери кнопками ниже.' : 'Текст не найден — впиши вручную.');
+        : (cleaned ? 'Готово. Теги не найдены — выбери в словаре.' : 'Текст не найден — впиши вручную.');
     } catch (err) {
       console.error(err);
       ocrStatusText.textContent = 'Ошибка OCR. Заполните поля вручную.';
@@ -803,10 +838,11 @@
       if (uploadError) throw uploadError;
 
       const { data: pubData } = sb.storage.from(BUCKET_NAME).getPublicUrl(path);
-      const title = document.getElementById('planTitle').value.trim() || `План от ${new Date().toLocaleDateString('ru-RU')}`;
       const note = planNoteInput.value.trim();
       const alloys = planAlloysInput.value.trim();
       const extracted = ocrText.value.trim();
+      const dateLabel = new Date().toLocaleDateString('ru-RU');
+      const title = note ? `${note} (${dateLabel})` : `План от ${dateLabel}`;
 
       const payload = {
         title,
@@ -838,7 +874,6 @@
       fileInput.value = '';
       previewContainer.style.display = 'none';
       imagePreview.src = '';
-      document.getElementById('planTitle').value = '';
       planNoteInput.value = '';
       planAlloysInput.value = '';
       ocrText.value = '';
