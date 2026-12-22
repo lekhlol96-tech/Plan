@@ -90,6 +90,63 @@
     .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .section-title { font-size: 1.4rem; font-weight: 700; }
 
+    .period-switch {
+      display: inline-flex; gap: 4px; background: var(--surface);
+      padding: 4px; border-radius: 11px; border: 1px solid var(--border);
+    }
+    .period-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      padding: 7px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+    .period-btn:hover { color: var(--text); }
+    .period-btn.active { background: var(--accent); color: #fff; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; }
+
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px;
+    }
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .chart-title { font-size: 1.1rem; font-weight: 700; }
+    .chart-body {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px;
+    }
+    .donut-wrap {
+      position: relative; width: 196px; height: 196px; flex-shrink: 0;
+    }
+    .donut-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; pointer-events: none; text-align: center;
+    }
+    .donut-total { font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
+    .donut-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    .legend-list {
+      flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .legend-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(15,23,42,0.55); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 10px; font-size: 0.88rem;
+    }
+    .legend-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .legend-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; }
+
     .upload-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 20px; max-width: 760px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
@@ -140,11 +197,7 @@
       padding: 8px 4px 6px; margin: 12px 0 14px;
     }
 
-    .picker-wrap {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-    }
+    .picker-wrap { position: relative; display: inline-flex; align-items: center; }
 
     .picker-item {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -160,29 +213,13 @@
     .picker-item.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .picker-del {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: var(--danger);
-      color: #fff;
-      font-size: 11px;
-      line-height: 1;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      opacity: 0.82;
-      transition: var(--transition);
-      padding: 0;
+      position: absolute; top: -5px; right: -5px; width: 16px; height: 16px;
+      border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25);
+      background: var(--danger); color: #fff; font-size: 11px; line-height: 1;
+      display: grid; place-items: center; cursor: pointer; opacity: 0.82;
+      transition: var(--transition); padding: 0;
     }
-    .picker-del:hover {
-      opacity: 1;
-      transform: scale(1.15);
-      background: #dc2626;
-    }
+    .picker-del:hover { opacity: 1; transform: scale(1.15); background: #dc2626; }
 
     .add-tag-row { display: flex; gap: 8px; }
     .add-tag-row input { padding: 9px 12px; font-size: 0.9rem; }
@@ -308,6 +345,9 @@
       <button class="nav-btn" data-tab="archive">
         Архив <span class="counter" id="countArchive">0</span>
       </button>
+      <button class="nav-btn" data-tab="stats">
+        Статистика
+      </button>
     </nav>
 
     <div class="auth-box">
@@ -404,6 +444,47 @@
     </div>
     <div id="archiveGrid" class="grid"></div>
   </section>
+
+  <section id="tab-stats" class="tab-section">
+    <div class="section-header">
+      <h1 class="section-title">Статистика по цеху</h1>
+      <div class="period-switch" id="statsPeriodSwitch">
+        <button type="button" class="period-btn" data-period="week">Неделя</button>
+        <button type="button" class="period-btn active" data-period="month">Месяц</button>
+        <button type="button" class="period-btn" data-period="year">Год</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Планов за период</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">В работе</div>
+        <div class="kpi-val" id="kpiActive" style="color:#fbbf24;">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Закрыто в архив</div>
+        <div class="kpi-val" id="kpiArchive" style="color:#34d399;">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Уникальных марок / заказчиков</div>
+        <div class="kpi-val" id="kpiUnique" style="font-size:1.35rem;">0 / 0</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Самые частые марки металла</div>
+        <div class="chart-body" id="alloyChartBox"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Самые частые заказчики</div>
+        <div class="chart-body" id="customerChartBox"></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- Всплывающий выбор тегов и пополнение общего словаря -->
@@ -458,6 +539,7 @@
 
   const DEFAULT_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
   const DEFAULT_ALLOYS = ['ВТ1-0', 'ВТ6', 'ХН35ВТ', 'ЭИ696'];
+  const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#64748b'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -468,6 +550,7 @@
   let sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
   let suspectTags = { customer: [], alloy: [] };
   let activeTagKind = 'customer';
+  let statsPeriod = 'month';
   let realtimeChannel = null;
   let tagsChannel = null;
 
@@ -507,6 +590,7 @@
         }, 220);
       }
     });
+    if (tabName === 'stats') renderStats();
   }
 
   navButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
@@ -611,8 +695,7 @@
     const clean = normalizeTagName(tag);
     const inputEl = getInputForKind(kind);
     const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
-    const next = parts.filter(p => normalizeTagName(p) !== clean);
-    inputEl.value = next.join(', ');
+    inputEl.value = parts.filter(p => normalizeTagName(p) !== clean).join(', ');
   }
 
   function toggleTagInInput(kind, tag) {
@@ -621,17 +704,12 @@
     const inputEl = getInputForKind(kind);
     const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
     const idx = parts.findIndex(p => normalizeTagName(p) === clean);
-    if (idx >= 0) {
-      parts.splice(idx, 1);
-    } else {
-      parts.push(clean);
-    }
+    if (idx >= 0) parts.splice(idx, 1);
+    else parts.push(clean);
     inputEl.value = parts.join(', ');
     suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
     renderSuspectBars();
-    if (tagModal.classList.contains('open') && activeTagKind === kind) {
-      renderTagPicker();
-    }
+    if (tagModal.classList.contains('open') && activeTagKind === kind) renderTagPicker();
   }
 
   function addTagToInput(inputEl, tag) {
@@ -868,18 +946,11 @@
   }
 
   function filterRelevantLines(rawText, matchedCustomers, matchedAlloys, suspectCustomers, suspectAlloys) {
-    const candidates = [
-      ...matchedCustomers,
-      ...matchedAlloys,
-      ...suspectCustomers,
-      ...suspectAlloys
-    ].map(foldConfusables).filter(Boolean);
-
-    const lines = (rawText || '')
-      .split(/\r?\n/)
-      .map(line => line.trim())
+    const candidates = [...matchedCustomers, ...matchedAlloys, ...suspectCustomers, ...suspectAlloys]
+      .map(foldConfusables)
       .filter(Boolean);
 
+    const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const kept = lines.filter(line => {
       const foldedLine = foldConfusables(line);
       if (!foldedLine) return false;
@@ -887,12 +958,10 @@
         const tail = tag.replace(/^[А-Я]{1,2}/, '');
         return foldedLine.includes(tag) || (tail.length >= 3 && foldedLine.includes(tail));
       });
-      if (hasCandidate) return true;
-      return /[А-ЯЁ]{2,}\d{2,}|\d{2,}[А-ЯЁ]{2,}/i.test(line);
+      return hasCandidate || /[А-ЯЁ]{2,}\d{2,}|\d{2,}[А-ЯЁ]{2,}/i.test(line);
     });
 
     if (kept.length) return kept.join('\n');
-
     const summary = [];
     if (matchedCustomers.length) summary.push(`Заказчики: ${matchedCustomers.join(', ')}`);
     if (matchedAlloys.length) summary.push(`Марки: ${matchedAlloys.join(', ')}`);
@@ -1106,15 +1175,7 @@
       const dateLabel = new Date().toLocaleDateString('ru-RU');
       const title = note ? `${note} (${dateLabel})` : `План от ${dateLabel}`;
 
-      const payload = {
-        title,
-        note,
-        alloys,
-        ocr_text: extracted,
-        image_path: path,
-        image_url: pubData.publicUrl,
-        status: 'active'
-      };
+      const payload = { title, note, alloys, ocr_text: extracted, image_path: path, image_url: pubData.publicUrl, status: 'active' };
 
       let { error: insertError } = await sb.from('plans').insert(payload);
       if (insertError && String(insertError.message || '').includes('alloys')) {
@@ -1223,6 +1284,151 @@
     return card;
   }
 
+  // Статистика (неделя / месяц / год + круглые диаграммы)
+  document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      statsPeriod = btn.dataset.period;
+      document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.period === statsPeriod);
+      });
+      renderStats();
+    });
+  });
+
+  function getPeriodCutoff(period) {
+    const now = new Date();
+    if (period === 'week') return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    if (period === 'year') return new Date(now.getFullYear(), 0, 1);
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  function splitTagField(raw) {
+    return (raw || '')
+      .split(/[,;|/]+/)
+      .map(s => normalizeTagName(s.replace(/^МАРКИ:\s*/i, '')))
+      .filter(Boolean);
+  }
+
+  function countFrequency(plans, kind) {
+    const counts = new Map();
+    const dict = sharedTags[kind] || [];
+
+    plans.forEach(plan => {
+      const explicit = kind === 'alloy' ? splitTagField(plan.alloys) : splitTagField(plan.note);
+      const seenInPlan = new Set();
+
+      explicit.forEach(t => {
+        if (!seenInPlan.has(t)) {
+          seenInPlan.add(t);
+          counts.set(t, (counts.get(t) || 0) + 1);
+        }
+      });
+
+      if (!explicit.length) {
+        const blob = `${plan.note || ''} ${plan.alloys || ''} ${plan.ocr_text || ''}`;
+        const matched = matchTagsInText(blob, dict, kind).found;
+        matched.forEach(t => {
+          if (!seenInPlan.has(t)) {
+            seenInPlan.add(t);
+            counts.set(t, (counts.get(t) || 0) + 1);
+          }
+        });
+      }
+    });
+
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  function renderDonutChart(containerId, items, emptyText) {
+    const box = document.getElementById(containerId);
+    if (!items.length) {
+      box.innerHTML = `<div style="color:var(--text-muted); padding:28px 12px; text-align:center;">${emptyText}</div>`;
+      return;
+    }
+
+    const top = items.slice(0, 6);
+    const restCount = items.slice(6).reduce((acc, item) => acc + item.count, 0);
+    const slices = restCount > 0 ? [...top, { name: 'Другие', count: restCount }] : top;
+    const total = slices.reduce((acc, item) => acc + item.count, 0);
+
+    const r = 68;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+
+    const circlesSvg = slices.map((item, idx) => {
+      const frac = item.count / total;
+      const dash = frac * circ;
+      const color = CHART_COLORS[idx % CHART_COLORS.length];
+      const seg = `<circle cx="98" cy="98" r="${r}" fill="none" stroke="${color}" stroke-width="24"
+        stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}"
+        stroke-dashoffset="${(-offset).toFixed(2)}"
+        transform="rotate(-90 98 98)" />`;
+      offset += dash;
+      return seg;
+    }).join('');
+
+    const legendHtml = slices.map((item, idx) => {
+      const color = CHART_COLORS[idx % CHART_COLORS.length];
+      const pct = Math.round((item.count / total) * 100);
+      return `
+        <div class="legend-row">
+          <div class="legend-left">
+            <span class="legend-dot" style="background:${color};"></span>
+            <span class="legend-name">${escapeHtml(item.name)}</span>
+          </div>
+          <span class="legend-meta">${item.count} (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="donut-wrap">
+        <svg width="196" height="196" viewBox="0 0 196 196">
+          <circle cx="98" cy="98" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="24" />
+          ${circlesSvg}
+        </svg>
+        <div class="donut-center">
+          <div class="donut-total">${total}</div>
+          <div class="donut-sub">упоминаний</div>
+        </div>
+      </div>
+      <div class="legend-list">${legendHtml}</div>
+    `;
+  }
+
+  function renderStats() {
+    const alloyBox = document.getElementById('alloyChartBox');
+    const customerBox = document.getElementById('customerChartBox');
+
+    if (!currentUser) {
+      document.getElementById('kpiTotal').textContent = '0';
+      document.getElementById('kpiActive').textContent = '0';
+      document.getElementById('kpiArchive').textContent = '0';
+      document.getElementById('kpiUnique').textContent = '0 / 0';
+      alloyBox.innerHTML = '<div style="color:var(--text-muted); padding:24px;">Войдите, чтобы увидеть статистику.</div>';
+      customerBox.innerHTML = '<div style="color:var(--text-muted); padding:24px;">Войдите, чтобы увидеть статистику.</div>';
+      return;
+    }
+
+    const cutoff = getPeriodCutoff(statsPeriod);
+    const scoped = cachedPlans.filter(p => new Date(p.created_at) >= cutoff);
+
+    const activeCount = scoped.filter(p => p.status === 'active').length;
+    const archiveCount = scoped.filter(p => p.status === 'archive').length;
+
+    const alloyFreq = countFrequency(scoped, 'alloy');
+    const customerFreq = countFrequency(scoped, 'customer');
+
+    document.getElementById('kpiTotal').textContent = scoped.length;
+    document.getElementById('kpiActive').textContent = activeCount;
+    document.getElementById('kpiArchive').textContent = archiveCount;
+    document.getElementById('kpiUnique').textContent = `${alloyFreq.length} / ${customerFreq.length}`;
+
+    renderDonutChart('alloyChartBox', alloyFreq, 'За выбранный период марок нет.');
+    renderDonutChart('customerChartBox', customerFreq, 'За выбранный период заказчиков нет.');
+  }
+
   function renderAll() {
     const activeQuery = document.getElementById('searchActive').value.toLowerCase().trim();
     const archiveQuery = document.getElementById('searchArchive').value.toLowerCase().trim();
@@ -1251,6 +1457,7 @@
         </div>`;
       activeGrid.innerHTML = msg;
       archiveGrid.innerHTML = msg;
+      renderStats();
       return;
     }
 
@@ -1265,6 +1472,8 @@
       ? ''
       : `<div class="empty-state">${archiveQuery ? 'В архиве ничего не найдено.' : 'Архив пока пуст.'}</div>`;
     filteredArchive.forEach(p => archiveGrid.appendChild(createCard(p)));
+
+    renderStats();
   }
 
   document.getElementById('searchActive').addEventListener('input', renderAll);
@@ -1317,7 +1526,10 @@
     if (tagsChannel) sb.removeChannel(tagsChannel);
     tagsChannel = sb
       .channel('tags-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tags' }, () => fetchSharedTags())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tags' }, async () => {
+        await fetchSharedTags();
+        renderStats();
+      })
       .subscribe();
   }
 
