@@ -136,13 +136,19 @@
     .suspect-chip:hover { background: rgba(245, 158, 11, 0.35); }
 
     .picker-list {
-      display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow-y: auto;
-      padding: 4px 2px; margin: 12px 0 14px;
+      display: flex; flex-wrap: wrap; gap: 10px; max-height: 270px; overflow-y: auto;
+      padding: 8px 4px 6px; margin: 12px 0 14px;
+    }
+
+    .picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
     }
 
     .picker-item {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 12px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+      padding: 8px 13px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
       cursor: pointer; transition: var(--transition);
     }
     .picker-item:hover { border-color: var(--accent); }
@@ -152,6 +158,31 @@
       color: #fde68a;
     }
     .picker-item.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .picker-del {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      opacity: 0.82;
+      transition: var(--transition);
+      padding: 0;
+    }
+    .picker-del:hover {
+      opacity: 1;
+      transform: scale(1.15);
+      background: #dc2626;
+    }
 
     .add-tag-row { display: flex; gap: 8px; }
     .add-tag-row input { padding: 9px 12px; font-size: 0.9rem; }
@@ -576,6 +607,14 @@
     return new Set(val.split(',').map(s => normalizeTagName(s)).filter(Boolean));
   }
 
+  function removeTagFromInput(kind, tag) {
+    const clean = normalizeTagName(tag);
+    const inputEl = getInputForKind(kind);
+    const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    const next = parts.filter(p => normalizeTagName(p) !== clean);
+    inputEl.value = next.join(', ');
+  }
+
   function toggleTagInInput(kind, tag) {
     const clean = normalizeTagName(tag);
     if (!clean) return;
@@ -639,6 +678,30 @@
   planNoteInput.addEventListener('input', renderSuspectBars);
   planAlloysInput.addEventListener('input', renderSuspectBars);
 
+  async function deleteSharedTag(kind, name) {
+    const clean = normalizeTagName(name);
+    if (!clean) return;
+    if (!currentUser) {
+      showToast('Сначала войдите в аккаунт', 'error');
+      openAuthModal();
+      return;
+    }
+    if (!confirm(`Удалить «${clean}» из общего словаря?`)) return;
+
+    const { error } = await sb.from('tags').delete().eq('kind', kind).eq('name', clean);
+    if (error) {
+      showToast(`Не удалось удалить: ${error.message}`, 'error');
+      return;
+    }
+
+    removeTagFromInput(kind, clean);
+    suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
+    await fetchSharedTags();
+    renderSuspectBars();
+    renderTagPicker();
+    showToast(`Удалено: ${clean}`, 'info');
+  }
+
   function renderTagPicker() {
     const query = normalizeTagName(tagSearchInput.value);
     const selected = getSelectedSet(activeTagKind);
@@ -653,6 +716,9 @@
 
     list.forEach(name => {
       const norm = normalizeTagName(name);
+      const wrap = document.createElement('div');
+      wrap.className = 'picker-wrap';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       const isSelected = selected.has(norm);
@@ -660,7 +726,20 @@
       btn.className = `picker-item${isSelected ? ' selected' : ''}${isSuspect ? ' suspect' : ''}`;
       btn.textContent = isSuspect ? `${name} ?` : name;
       btn.addEventListener('click', () => toggleTagInInput(activeTagKind, name));
-      tagPickerList.appendChild(btn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'picker-del';
+      delBtn.title = `Удалить ${norm}`;
+      delBtn.setAttribute('aria-label', `Удалить ${norm}`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteSharedTag(activeTagKind, norm);
+      });
+
+      wrap.append(btn, delBtn);
+      tagPickerList.appendChild(wrap);
     });
   }
 
