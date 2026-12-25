@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ПланЗавод — Учёт и архив сменных заданий</title>
   <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#1e293b" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -384,7 +384,7 @@
         <div class="dropzone-icon">📸</div>
         <div><strong>Нажми сюда</strong> или перетащи фото плана работы</div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
-          JPG, PNG, WEBP. Оставляем только строки с марками и заказчиками.
+          JPG, PNG, WEBP. Перед отправкой фото автоматически сжимается (~1800 px).
         </div>
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
@@ -538,12 +538,19 @@
   const SUPABASE_URL = 'https://dlfdklkqyigxfkbpqjop.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zRHw5xW6r5z7dzSmQLSf5Q_mB6gdKY5';
   const BUCKET_NAME = 'plan-photos';
+  const MAX_UPLOAD_EDGE = 1800;
+  const UPLOAD_JPEG_QUALITY = 0.82;
 
   const DEFAULT_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
   const DEFAULT_ALLOYS = ['ВТ1-0', 'ВТ6', 'ХН35ВТ', 'ЭИ696'];
   const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#64748b'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const BASE_TITLE = document.title;
+  let unreadPlansCount = 0;
+  let lastOwnInsertAt = 0;
+  let audioCtx = null;
 
   let currentUser = null;
   let currentFile = null;
@@ -574,6 +581,48 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[m]);
   }
+
+  function playBellSound() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.09);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    } catch (_) {}
+  }
+
+  function bumpUnreadTitle() {
+    if (document.visibilityState === 'visible' && document.hasFocus()) return;
+    unreadPlansCount += 1;
+    document.title = `(${unreadPlansCount}) ${BASE_TITLE}`;
+  }
+
+  function resetUnreadTitle() {
+    unreadPlansCount = 0;
+    document.title = BASE_TITLE;
+  }
+
+  window.addEventListener('focus', resetUnreadTitle);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resetUnreadTitle();
+  });
 
   // Вкладки
   const navButtons = document.querySelectorAll('.nav-btn');
@@ -1041,6 +1090,33 @@
     reader.readAsDataURL(file);
   }
 
+  async function compressImageForUpload(file, img) {
+    if (!img) return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+
+    const sw = img.naturalWidth;
+    const sh = img.naturalHeight;
+    const maxEdge = Math.max(sw, sh);
+    const scale = maxEdge > MAX_UPLOAD_EDGE ? MAX_UPLOAD_EDGE / maxEdge : 1;
+
+    if (scale === 1 && file.type === 'image/jpeg' && file.size < 900 * 1024) {
+      return { blob: file, ext: 'jpg' };
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', UPLOAD_JPEG_QUALITY));
+    if (!blob || blob.size >= file.size) {
+      return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+    }
+    return { blob, ext: 'jpg' };
+  }
+
   function buildPreprocessedCanvas() {
     const sw = loadedImg.naturalWidth;
     const sh = loadedImg.naturalHeight;
@@ -1161,12 +1237,14 @@
     saveBtn.disabled = true;
 
     try {
-      const ext = (currentFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+      const { blob: uploadBlob, ext: rawExt } = await compressImageForUpload(currentFile, loadedImg);
+      const ext = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-      const { error: uploadError } = await sb.storage.from(BUCKET_NAME).upload(path, currentFile, {
+      const { error: uploadError } = await sb.storage.from(BUCKET_NAME).upload(path, uploadBlob, {
         cacheControl: '3600',
-        upsert: false
+        upsert: false,
+        contentType: uploadBlob.type || 'image/jpeg'
       });
       if (uploadError) throw uploadError;
 
@@ -1179,6 +1257,7 @@
 
       const payload = { title, note, alloys, ocr_text: extracted, image_path: path, image_url: pubData.publicUrl, status: 'active' };
 
+      lastOwnInsertAt = Date.now();
       let { error: insertError } = await sb.from('plans').insert(payload);
       if (insertError && String(insertError.message || '').includes('alloys')) {
         const fallbackPayload = {
@@ -1189,11 +1268,13 @@
           image_url: pubData.publicUrl,
           status: 'active'
         };
+        lastOwnInsertAt = Date.now();
         ({ error: insertError } = await sb.from('plans').insert(fallbackPayload));
       }
       if (insertError) throw insertError;
 
-      showToast('План добавлен в работу', 'success');
+      const kb = Math.round(uploadBlob.size / 1024);
+      showToast(`План добавлен в работу (фото ~${kb} КБ)`, 'success');
       currentFile = null;
       loadedImg = null;
       suspectTags = { customer: [], alloy: [] };
@@ -1522,7 +1603,18 @@
     if (realtimeChannel) sb.removeChannel(realtimeChannel);
     realtimeChannel = sb
       .channel('plans-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, () => fetchPlans())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'plans' }, (payload) => {
+        fetchPlans();
+        const isOwnRecent = Date.now() - lastOwnInsertAt < 4000;
+        if (!isOwnRecent) {
+          playBellSound();
+          bumpUnreadTitle();
+          const title = payload?.new?.title ? ` (${payload.new.title})` : '';
+          showToast(`Прилетел новый план${title}`, 'info');
+        }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'plans' }, () => fetchPlans())
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'plans' }, () => fetchPlans())
       .subscribe();
 
     if (tagsChannel) sb.removeChannel(tagsChannel);
@@ -1551,8 +1643,7 @@
       await fetchPlans();
     });
   })();
-</script>
-  <script>
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch((err) => {
@@ -1560,6 +1651,6 @@
       });
     });
   }
-  </script>
+</script>
 </body>
 </html>
