@@ -128,7 +128,6 @@
 
     .counter { background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 20px; font-size: 0.82rem; }
 
-    /* Боковое меню слева */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -212,16 +211,6 @@
 
     .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .section-title { font-size: 1.4rem; font-weight: 700; }
-
-    .install-footer {
-      margin-top: 28px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
 
     .period-switch {
       display: inline-flex; gap: 4px; background: var(--surface);
@@ -376,7 +365,7 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       overflow: hidden; display: flex; flex-direction: column; transition: var(--transition);
     }
-    .    .card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 12px 26px rgba(0,0,0,0.35); }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 12px 26px rgba(0,0,0,0.35); }
 
     .card-img-wrap {
       height: auto;
@@ -486,7 +475,6 @@
   </div>
 </header>
 
-<!-- Боковое меню слева -->
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <aside class="drawer" id="profileDrawer" aria-label="Профиль и настройки">
   <div class="drawer-head">
@@ -532,13 +520,6 @@
       <button class="btn btn-secondary btn-sm" id="goUploadBtn">+ Добавить новое фото</button>
     </div>
     <div id="activeGrid" class="grid"></div>
-
-    <div class="install-footer">
-      <button type="button" class="btn btn-secondary" id="installAppBtn" style="max-width:340px; width:100%;">
-        📲 Установить приложение
-      </button>
-      <div id="installHint" style="font-size:0.82rem; color:var(--text-muted); text-align:center;"></div>
-    </div>
   </section>
 
   <section id="tab-upload" class="tab-section">
@@ -656,7 +637,6 @@
   </section>
 </main>
 
-<!-- Всплывающий выбор тегов и пополнение общего словаря -->
 <div id="tagModal" class="modal">
   <div class="sheet-card">
     <div class="sheet-head">
@@ -672,13 +652,11 @@
   </div>
 </div>
 
-<!-- Просмотр фото -->
 <div id="imageModal" class="modal">
   <button class="modal-close" id="modalClose">&times;</button>
   <img id="modalImg" src="" alt="Полный размер" />
 </div>
 
-<!-- Вход для сотрудников -->
 <div id="authModal" class="modal">
   <div class="sheet-card" style="max-width: 400px;">
     <div class="sheet-head">
@@ -720,7 +698,6 @@
   let unreadPlansCount = 0;
   let lastOwnInsertAt = 0;
   let audioCtx = null;
-  let deferredInstallPrompt = null;
 
   let currentUser = null;
   let currentFile = null;
@@ -752,7 +729,6 @@
     })[m]);
   }
 
-  // Боковое меню слева
   const drawer = document.getElementById('profileDrawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   function openDrawer() { drawer.classList.add('open'); drawerBackdrop.classList.add('open'); }
@@ -761,7 +737,6 @@
   document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
   drawerBackdrop.addEventListener('click', closeDrawer);
 
-  // Личные данные и телефон участника
   const profileNameInput = document.getElementById('profileName');
   const profilePhoneInput = document.getElementById('profilePhone');
   function loadProfile() {
@@ -782,7 +757,6 @@
     showToast('Данные участника сохранены', 'success');
   });
 
-  // Уведомления ВКЛ / ВЫКЛ
   function isNotifyEnabled() {
     const saved = localStorage.getItem(NOTIFY_PREF_KEY);
     if (saved === null) return ('Notification' in window) && Notification.permission === 'granted';
@@ -901,50 +875,6 @@
     if (document.visibilityState === 'visible') resetUnreadTitle();
   });
 
-  // Установка PWA (кнопка внизу вкладки «В работе»)
-  const installAppBtn = document.getElementById('installAppBtn');
-  const installHint = document.getElementById('installHint');
-
-  function updateInstallUI() {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone) {
-      installAppBtn.textContent = '✅ Приложение уже установлено';
-      installAppBtn.disabled = true;
-      installHint.textContent = '';
-      return;
-    }
-    if (deferredInstallPrompt) {
-      installAppBtn.disabled = false;
-      installHint.textContent = 'Нажмите, чтобы добавить ярлык ПланРабот на главный экран.';
-    } else {
-      installAppBtn.disabled = false;
-      installHint.textContent = 'Если окно установки не открылось — используйте меню браузера «Добавить на главный экран».';
-    }
-  }
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    updateInstallUI();
-  });
-
-  installAppBtn.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) {
-      showToast('Откройте меню браузера → «Добавить на главный экран»', 'info');
-      return;
-    }
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    updateInstallUI();
-    if (outcome === 'accepted') showToast('ПланРабот установлен', 'success');
-  });
-
-  window.addEventListener('appinstalled', () => {
-    deferredInstallPrompt = null;
-    updateInstallUI();
-  });
-
   // Вкладки
   const navButtons = document.querySelectorAll('.nav-btn');
   const sections = document.querySelectorAll('.tab-section');
@@ -1016,7 +946,7 @@
     }
   }
 
-  // Общие словари тегов + всплывающее окно выбора
+  // Общие словари тегов
   const planNoteInput = document.getElementById('planNote');
   const planAlloysInput = document.getElementById('planAlloys');
   const suspectCustomersBar = document.getElementById('suspectCustomersBar');
@@ -1280,7 +1210,6 @@
     return { customers: cust.found, alloys: alloy.found, suspectCustomers: suspectTags.customer, suspectAlloys: suspectTags.alloy };
   }
 
-  // Загрузка фото + OCR
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   const previewContainer = document.getElementById('previewContainer');
@@ -1417,7 +1346,6 @@
     showToast('Оставлены строки с тегами', 'info');
   });
 
-  // Сохранение плана
   document.getElementById('savePlanBtn').addEventListener('click', async () => {
     if (!currentUser) { showToast('Сначала войдите в аккаунт сотрудника', 'error'); openAuthModal(); return; }
     if (!currentFile) { showToast('Сначала выберите фото плана', 'error'); return; }
@@ -1513,7 +1441,6 @@
     return card;
   }
 
-  // Статистика
   document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       statsPeriod = btn.dataset.period;
@@ -1678,7 +1605,6 @@
   (async () => {
     loadProfile();
     updateNotifyUI();
-    updateInstallUI();
     const { data } = await sb.auth.getSession();
     currentUser = data.session?.user || null;
     updateAuthUI();
