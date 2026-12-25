@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ПланЗавод — Учёт и архив сменных заданий</title>
+  <title>ПланРабот — Учёт и архив сменных заданий</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1e293b" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -23,7 +23,7 @@
       --danger: #ef4444;
       --warning: #f59e0b;
       --radius: 14px;
-      --transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+      --transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -38,52 +38,173 @@
     }
 
     header {
-      background: rgba(30, 41, 59, 0.92);
+      background: rgba(30, 41, 59, 0.94);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 100;
-      padding: 12px 18px;
+      padding: 12px 16px;
     }
 
     .header-inner {
       max-width: 1200px;
       margin: 0 auto;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
 
-    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 700; }
+    .menu-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .menu-btn:hover { border-color: var(--accent); }
+
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; }
     .logo-badge {
-      width: 34px; height: 34px; border-radius: 10px;
+      width: 38px; height: 38px; border-radius: 11px;
       background: linear-gradient(135deg, var(--accent), #6366f1);
-      display: grid; place-items: center; font-size: 1.05rem;
+      display: grid; place-items: center; font-size: 1.15rem;
     }
 
+    .top-spacer { width: 44px; flex-shrink: 0; }
+
     nav {
-      display: flex; gap: 6px; flex-wrap: wrap;
-      background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      background: var(--bg);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    @media (min-width: 760px) {
+      nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
     .nav-btn {
-      background: transparent; border: none; color: var(--text-muted);
-      padding: 8px 13px; border-radius: 9px; font-size: 0.9rem; font-weight: 600;
-      cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 13px 12px;
+      border-radius: 11px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      min-height: 50px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-align: center;
     }
 
-    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
-    .nav-btn.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59,130,246,0.35); }
+    .nav-btn:hover { color: var(--text); background: var(--surface-hover); }
+    .nav-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(59,130,246,0.35);
+    }
 
-    .counter { background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 20px; font-size: 0.75rem; }
+    .counter { background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 20px; font-size: 0.82rem; }
 
-    .auth-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .user-email { font-size: 0.84rem; color: var(--text-muted); max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Боковое меню слева */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
-    main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 16px 60px; flex: 1; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(340px, 88vw);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      z-index: 1201;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.24s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-block {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-title { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .drawer-email { font-size: 0.95rem; font-weight: 700; word-break: break-all; }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .switch-btn.on {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 16px 64px; flex: 1; }
 
     .tab-section { display: none; opacity: 0; transform: translateY(12px); transition: opacity 0.25s ease, transform 0.25s ease; }
     .tab-section.active { display: block; }
@@ -92,13 +213,23 @@
     .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .section-title { font-size: 1.4rem; font-weight: 700; }
 
+    .install-footer {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
     .period-switch {
       display: inline-flex; gap: 4px; background: var(--surface);
       padding: 4px; border-radius: 11px; border: 1px solid var(--border);
     }
     .period-btn {
       background: transparent; border: none; color: var(--text-muted);
-      padding: 7px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      padding: 8px 15px; border-radius: 8px; font-size: 0.92rem; font-weight: 600;
       cursor: pointer; transition: var(--transition);
     }
     .period-btn:hover { color: var(--text); }
@@ -126,9 +257,7 @@
     .chart-body {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px;
     }
-    .donut-wrap {
-      position: relative; width: 196px; height: 196px; flex-shrink: 0;
-    }
+    .donut-wrap { position: relative; width: 196px; height: 196px; flex-shrink: 0; }
     .donut-center {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; pointer-events: none; text-align: center;
@@ -136,9 +265,7 @@
     .donut-total { font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
     .donut-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
 
-    .legend-list {
-      flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 8px;
-    }
+    .legend-list { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 8px; }
     .legend-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: rgba(15,23,42,0.55); border: 1px solid var(--border);
@@ -159,7 +286,6 @@
       text-align: center; cursor: pointer; transition: var(--transition);
       background: rgba(15,23,42,0.5); margin-bottom: 14px;
     }
-
     .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(59,130,246,0.08); }
     .dropzone-icon { font-size: 2.2rem; margin-bottom: 6px; }
 
@@ -173,11 +299,10 @@
     .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     label { display: block; font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
 
-    input[type="text"], input[type="email"], input[type="password"], select, textarea, .search-input {
+    input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea, .search-input {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
       padding: 10px 13px; border-radius: 10px; font-size: 0.94rem; transition: var(--transition); outline: none;
     }
-
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
     textarea { resize: vertical; min-height: 88px; }
 
@@ -198,28 +323,20 @@
       display: flex; flex-wrap: wrap; gap: 10px; max-height: 270px; overflow-y: auto;
       padding: 8px 4px 6px; margin: 12px 0 14px;
     }
-
     .picker-wrap { position: relative; display: inline-flex; align-items: center; }
-
     .picker-item {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
       padding: 8px 13px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
       cursor: pointer; transition: var(--transition);
     }
     .picker-item:hover { border-color: var(--accent); }
-    .picker-item.suspect {
-      border-color: rgba(245, 158, 11, 0.8);
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
-    }
+    .picker-item.suspect { border-color: rgba(245, 158, 11, 0.8); background: rgba(245, 158, 11, 0.16); color: #fde68a; }
     .picker-item.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
-
     .picker-del {
       position: absolute; top: -5px; right: -5px; width: 16px; height: 16px;
       border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25);
       background: var(--danger); color: #fff; font-size: 11px; line-height: 1;
-      display: grid; place-items: center; cursor: pointer; opacity: 0.82;
-      transition: var(--transition); padding: 0;
+      display: grid; place-items: center; cursor: pointer; opacity: 0.82; padding: 0;
     }
     .picker-del:hover { opacity: 1; transform: scale(1.15); background: #dc2626; }
 
@@ -235,7 +352,7 @@
     .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
 
     .btn {
-      border: none; padding: 10px 16px; border-radius: 10px; font-size: 0.92rem; font-weight: 600;
+      border: none; padding: 11px 16px; border-radius: 10px; font-size: 0.94rem; font-weight: 600;
       cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -248,7 +365,7 @@
     .btn-secondary:hover:not(:disabled) { background: var(--border); }
     .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
     .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+    .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
 
     .search-bar { display: flex; gap: 10px; margin-bottom: 18px; }
     .search-input-wrap { flex: 1; }
@@ -294,7 +411,7 @@
 
     .modal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-      display: flex; align-items: center; justify-content: center; z-index: 1000;
+      display: flex; align-items: center; justify-content: center; z-index: 1300;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease; padding: 18px;
     }
     .modal.open { opacity: 1; pointer-events: auto; }
@@ -332,9 +449,13 @@
 
 <header>
   <div class="header-inner">
-    <div class="logo">
-      <div class="logo-badge">⚙️</div>
-      <span>ПланЗавод</span>
+    <div class="top-bar">
+      <button type="button" class="menu-btn" id="openDrawerBtn" aria-label="Открыть меню профиля">☰</button>
+      <div class="logo">
+        <div class="logo-badge">⚙️</div>
+        <span>ПланРабот</span>
+      </div>
+      <div class="top-spacer"></div>
     </div>
 
     <nav>
@@ -351,15 +472,47 @@
         Статистика
       </button>
     </nav>
+  </div>
+</header>
 
-    <div class="auth-box">
-      <span class="user-email" id="userEmail">Гость</span>
-      <button class="btn btn-secondary btn-sm" id="notifyPermBtn" title="Включить системные уведомления">🔔 Уведомления</button>
+<!-- Боковое меню слева -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="profileDrawer" aria-label="Профиль и настройки">
+  <div class="drawer-head">
+    <strong style="font-size: 1.1rem;">Профиль и настройки</strong>
+    <button type="button" class="sheet-close" id="closeDrawerBtn">&times;</button>
+  </div>
+
+  <div class="drawer-block">
+    <div class="drawer-title">Аккаунт</div>
+    <div class="drawer-email" id="userEmail">Гость (нужен вход)</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-secondary btn-sm" id="openAuthBtn">Войти</button>
       <button class="btn btn-danger btn-sm" id="logoutBtn" style="display:none;">Выйти</button>
     </div>
   </div>
-</header>
+
+  <div class="drawer-block">
+    <div class="drawer-title">Личные данные участника</div>
+    <div class="form-group" style="margin-bottom:6px;">
+      <label for="profileName">Имя / позывной</label>
+      <input type="text" id="profileName" placeholder="Например: Алексей, 1 смена" />
+    </div>
+    <div class="form-group" style="margin-bottom:6px;">
+      <label for="profilePhone">Телефон</label>
+      <input type="tel" id="profilePhone" placeholder="+7 (999) 000-00-00" />
+    </div>
+    <button type="button" class="btn btn-success btn-sm" id="saveProfileBtn">Сохранить данные</button>
+  </div>
+
+  <div class="drawer-block">
+    <div class="drawer-title">Уведомления о новых планах</div>
+    <div class="switch-row">
+      <span id="notifyStateText" style="font-size:0.9rem; color:var(--text-muted);">Выключены</span>
+      <button type="button" class="switch-btn" id="notifyToggleBtn">Вкл</button>
+    </div>
+  </div>
+</aside>
 
 <main>
   <section id="tab-active" class="tab-section active visible">
@@ -367,12 +520,14 @@
       <h1 class="section-title">Текущие планы в работе</h1>
       <button class="btn btn-secondary btn-sm" id="goUploadBtn">+ Добавить новое фото</button>
     </div>
-    <div class="search-bar">
-      <div class="search-input-wrap">
-        <input type="text" id="searchActive" class="search-input" placeholder="Поиск по заказчику, марке металла или тексту..." />
-      </div>
-    </div>
     <div id="activeGrid" class="grid"></div>
+
+    <div class="install-footer">
+      <button type="button" class="btn btn-secondary" id="installAppBtn" style="max-width:340px; width:100%;">
+        📲 Установить приложение
+      </button>
+      <div id="installHint" style="font-size:0.82rem; color:var(--text-muted); text-align:center;"></div>
+    </div>
   </section>
 
   <section id="tab-upload" class="tab-section">
@@ -516,7 +671,7 @@
 <div id="authModal" class="modal">
   <div class="sheet-card" style="max-width: 400px;">
     <div class="sheet-head">
-      <h2 style="font-size: 1.2rem;">Вход в ПланЗавод</h2>
+      <h2 style="font-size: 1.2rem;">Вход в ПланРабот</h2>
       <button type="button" class="sheet-close" id="authClose">&times;</button>
     </div>
     <form id="authForm">
@@ -541,6 +696,8 @@
   const BUCKET_NAME = 'plan-photos';
   const MAX_UPLOAD_EDGE = 1800;
   const UPLOAD_JPEG_QUALITY = 0.82;
+  const NOTIFY_PREF_KEY = 'planrabot_notify_enabled';
+  const PROFILE_KEY = 'planrabot_worker_profile';
 
   const DEFAULT_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
   const DEFAULT_ALLOYS = ['ВТ1-0', 'ВТ6', 'ХН35ВТ', 'ЭИ696'];
@@ -552,6 +709,7 @@
   let unreadPlansCount = 0;
   let lastOwnInsertAt = 0;
   let audioCtx = null;
+  let deferredInstallPrompt = null;
 
   let currentUser = null;
   let currentFile = null;
@@ -583,65 +741,114 @@
     })[m]);
   }
 
-  function updateNotifyBtnUI() {
-    const btn = document.getElementById('notifyPermBtn');
-    if (!btn) return;
+  // Боковое меню слева
+  const drawer = document.getElementById('profileDrawer');
+  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  function openDrawer() { drawer.classList.add('open'); drawerBackdrop.classList.add('open'); }
+  function closeDrawer() { drawer.classList.remove('open'); drawerBackdrop.classList.remove('open'); }
+  document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+  drawerBackdrop.addEventListener('click', closeDrawer);
+
+  // Личные данные и телефон участника
+  const profileNameInput = document.getElementById('profileName');
+  const profilePhoneInput = document.getElementById('profilePhone');
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      profileNameInput.value = p.name || '';
+      profilePhoneInput.value = p.phone || '';
+    } catch (_) {}
+  }
+  document.getElementById('saveProfileBtn').addEventListener('click', () => {
+    const payload = {
+      name: profileNameInput.value.trim(),
+      phone: profilePhoneInput.value.trim()
+    };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(payload));
+    showToast('Данные участника сохранены', 'success');
+  });
+
+  // Уведомления ВКЛ / ВЫКЛ
+  function isNotifyEnabled() {
+    const saved = localStorage.getItem(NOTIFY_PREF_KEY);
+    if (saved === null) return ('Notification' in window) && Notification.permission === 'granted';
+    return saved === '1';
+  }
+
+  function updateNotifyUI() {
+    const btn = document.getElementById('notifyToggleBtn');
+    const txt = document.getElementById('notifyStateText');
     if (!('Notification' in window)) {
-      btn.style.display = 'none';
+      txt.textContent = 'Не поддерживается';
+      btn.disabled = true;
       return;
     }
-    if (Notification.permission === 'granted') {
-      btn.textContent = '🔔 Вкл';
-      btn.classList.remove('btn-secondary');
-      btn.classList.add('btn-success');
-    } else if (Notification.permission === 'denied') {
-      btn.textContent = '🔕 Запрещено';
+    const enabled = isNotifyEnabled() && Notification.permission === 'granted';
+    if (Notification.permission === 'denied') {
+      txt.textContent = 'Заблокировано в телефоне';
+      btn.textContent = 'Выкл';
+      btn.classList.remove('on');
+      return;
+    }
+    if (enabled) {
+      txt.textContent = 'Включены';
+      btn.textContent = 'Выкл';
+      btn.classList.add('on');
     } else {
-      btn.textContent = '🔔 Уведомления';
+      txt.textContent = 'Выключены';
+      btn.textContent = 'Вкл';
+      btn.classList.remove('on');
     }
   }
 
-  async function requestNotifyPermission() {
-    if (!('Notification' in window)) {
-      showToast('Браузер не поддерживает уведомления', 'error');
+  document.getElementById('notifyToggleBtn').addEventListener('click', async () => {
+    if (!('Notification' in window)) return;
+    if (isNotifyEnabled() && Notification.permission === 'granted') {
+      localStorage.setItem(NOTIFY_PREF_KEY, '0');
+      updateNotifyUI();
+      showToast('Уведомления выключены', 'info');
       return;
     }
-    if (Notification.permission === 'granted') {
-      showToast('Системные уведомления уже включены', 'success');
-      updateNotifyBtnUI();
-      return;
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
     }
-    const perm = await Notification.requestPermission();
-    updateNotifyBtnUI();
     if (perm === 'granted') {
+      localStorage.setItem(NOTIFY_PREF_KEY, '1');
+      updateNotifyUI();
       showToast('Уведомления включены', 'success');
     } else {
+      localStorage.setItem(NOTIFY_PREF_KEY, '0');
+      updateNotifyUI();
       showToast('Разреши уведомления в настройках телефона', 'error');
     }
-  }
-
-  document.getElementById('notifyPermBtn')?.addEventListener('click', requestNotifyPermission);
+  });
 
   async function notifyNewPlan(titleText) {
+    if (!isNotifyEnabled()) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const body = titleText ? `Новый план: ${titleText}` : 'Прилетел новый план';
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg?.showNotification) {
-        await reg.showNotification('ПланЗавод', {
+        await reg.showNotification('ПланРабот', {
           body,
           icon: './icon-192.png',
           badge: './icon-192.png',
-          tag: 'planzavod-new-plan',
+          tag: 'planrabot-new-plan',
           renotify: true
         });
         return;
       }
-      new Notification('ПланЗавод', { body, icon: './icon-192.png' });
+      new Notification('ПланРабот', { body, icon: './icon-192.png' });
     } catch (_) {}
   }
 
   function playBellSound() {
+    if (!isNotifyEnabled()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -683,6 +890,50 @@
     if (document.visibilityState === 'visible') resetUnreadTitle();
   });
 
+  // Установка PWA (кнопка внизу вкладки «В работе»)
+  const installAppBtn = document.getElementById('installAppBtn');
+  const installHint = document.getElementById('installHint');
+
+  function updateInstallUI() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      installAppBtn.textContent = '✅ Приложение уже установлено';
+      installAppBtn.disabled = true;
+      installHint.textContent = '';
+      return;
+    }
+    if (deferredInstallPrompt) {
+      installAppBtn.disabled = false;
+      installHint.textContent = 'Нажмите, чтобы добавить ярлык ПланРабот на главный экран.';
+    } else {
+      installAppBtn.disabled = false;
+      installHint.textContent = 'Если окно установки не открылось — используйте меню браузера «Добавить на главный экран».';
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallUI();
+  });
+
+  installAppBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) {
+      showToast('Откройте меню браузера → «Добавить на главный экран»', 'info');
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    updateInstallUI();
+    if (outcome === 'accepted') showToast('ПланРабот установлен', 'success');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallUI();
+  });
+
   // Вкладки
   const navButtons = document.querySelectorAll('.nav-btn');
   const sections = document.querySelectorAll('.tab-section');
@@ -708,7 +959,7 @@
 
   // Авторизация
   const authModal = document.getElementById('authModal');
-  window.openAuthModal = () => authModal.classList.add('open');
+  window.openAuthModal = () => { closeDrawer(); authModal.classList.add('open'); };
   document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
   document.getElementById('authClose').addEventListener('click', () => authModal.classList.remove('open'));
   authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.remove('open'); });
@@ -730,13 +981,11 @@
     authModal.classList.remove('open');
     document.getElementById('authForm').reset();
     showToast('Вход выполнен', 'success');
-    if ('Notification' in window && Notification.permission === 'default') {
-      requestNotifyPermission();
-    }
   });
 
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     await sb.auth.signOut();
+    closeDrawer();
     showToast('Вы вышли из аккаунта', 'info');
   });
 
@@ -768,49 +1017,28 @@
   const newTagInput = document.getElementById('newTagInput');
 
   function normalizeTagName(raw) {
-    return (raw || '')
-      .toUpperCase()
-      .replace(/Ё/g, 'Е')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return (raw || '').toUpperCase().replace(/Ё/g, 'Е').replace(/\s+/g, ' ').trim();
   }
 
   function foldConfusables(str) {
     return normalizeTagName(str)
-      .replace(/X/g, 'Х')
-      .replace(/H/g, 'Н')
-      .replace(/B/g, 'В')
-      .replace(/M/g, 'М')
-      .replace(/T/g, 'Т')
-      .replace(/P/g, 'Р')
-      .replace(/C/g, 'С')
-      .replace(/K/g, 'К')
-      .replace(/A/g, 'А')
-      .replace(/E/g, 'Е')
-      .replace(/S/g, '5')
-      .replace(/I/g, '1')
-      .replace(/З/g, '3')
-      .replace(/[ОO]/g, '0')
-      .replace(/Б/g, '6')
-      .replace(/[^А-Я0-9-]/g, '');
+      .replace(/X/g, 'Х').replace(/H/g, 'Н').replace(/B/g, 'В').replace(/M/g, 'М')
+      .replace(/T/g, 'Т').replace(/P/g, 'Р').replace(/C/g, 'С').replace(/K/g, 'К')
+      .replace(/A/g, 'А').replace(/E/g, 'Е').replace(/S/g, '5').replace(/I/g, '1')
+      .replace(/З/g, '3').replace(/[ОO]/g, '0').replace(/Б/g, '6').replace(/[^А-Я0-9-]/g, '');
   }
 
-  function getInputForKind(kind) {
-    return kind === 'customer' ? planNoteInput : planAlloysInput;
-  }
-
+  function getInputForKind(kind) { return kind === 'customer' ? planNoteInput : planAlloysInput; }
   function getSelectedSet(kind) {
     const val = getInputForKind(kind).value || '';
     return new Set(val.split(',').map(s => normalizeTagName(s)).filter(Boolean));
   }
-
   function removeTagFromInput(kind, tag) {
     const clean = normalizeTagName(tag);
     const inputEl = getInputForKind(kind);
     const parts = (inputEl.value || '').split(',').map(s => s.trim()).filter(Boolean);
     inputEl.value = parts.filter(p => normalizeTagName(p) !== clean).join(', ');
   }
-
   function toggleTagInInput(kind, tag) {
     const clean = normalizeTagName(tag);
     if (!clean) return;
@@ -824,7 +1052,6 @@
     renderSuspectBars();
     if (tagModal.classList.contains('open') && activeTagKind === kind) renderTagPicker();
   }
-
   function addTagToInput(inputEl, tag) {
     const clean = normalizeTagName(tag);
     if (!clean) return;
@@ -840,21 +1067,16 @@
       { kind: 'customer', bar: suspectCustomersBar, label: 'Сомнительные заказчики:' },
       { kind: 'alloy', bar: suspectAlloysBar, label: 'Сомнительные марки:' }
     ];
-
     configs.forEach(({ kind, bar, label }) => {
       const selected = getSelectedSet(kind);
       const list = (suspectTags[kind] || []).filter(t => !selected.has(normalizeTagName(t)));
       bar.innerHTML = '';
-      if (!list.length) {
-        bar.style.display = 'none';
-        return;
-      }
+      if (!list.length) { bar.style.display = 'none'; return; }
       bar.style.display = 'flex';
       const lbl = document.createElement('span');
       lbl.className = 'suspect-label';
       lbl.textContent = label;
       bar.appendChild(lbl);
-
       list.forEach(tag => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -872,19 +1094,10 @@
   async function deleteSharedTag(kind, name) {
     const clean = normalizeTagName(name);
     if (!clean) return;
-    if (!currentUser) {
-      showToast('Сначала войдите в аккаунт', 'error');
-      openAuthModal();
-      return;
-    }
+    if (!currentUser) { showToast('Сначала войдите в аккаунт', 'error'); openAuthModal(); return; }
     if (!confirm(`Удалить «${clean}» из общего словаря?`)) return;
-
     const { error } = await sb.from('tags').delete().eq('kind', kind).eq('name', clean);
-    if (error) {
-      showToast(`Не удалось удалить: ${error.message}`, 'error');
-      return;
-    }
-
+    if (error) { showToast(`Не удалось удалить: ${error.message}`, 'error'); return; }
     removeTagFromInput(kind, clean);
     suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
     await fetchSharedTags();
@@ -921,13 +1134,8 @@
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'picker-del';
-      delBtn.title = `Удалить ${norm}`;
-      delBtn.setAttribute('aria-label', `Удалить ${norm}`);
       delBtn.textContent = '×';
-      delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteSharedTag(activeTagKind, norm);
-      });
+      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteSharedTag(activeTagKind, norm); });
 
       wrap.append(btn, delBtn);
       tagPickerList.appendChild(wrap);
@@ -939,7 +1147,6 @@
     tagModalTitle.textContent = kind === 'customer' ? 'Заказчики (общий словарь)' : 'Марки металла (общий словарь)';
     tagSearchInput.value = '';
     newTagInput.value = '';
-    newTagInput.placeholder = kind === 'customer' ? 'Новый заказчик для всех...' : 'Новая марка металла для всех...';
     renderTagPicker();
     tagModal.classList.add('open');
   }
@@ -956,10 +1163,8 @@
       if (tagModal.classList.contains('open')) renderTagPicker();
       return;
     }
-
     const { data, error } = await sb.from('tags').select('kind, name').order('name');
     if (error) return;
-
     const custSet = new Set(DEFAULT_CUSTOMERS);
     const alloySet = new Set(DEFAULT_ALLOYS);
     (data || []).forEach(row => {
@@ -968,7 +1173,6 @@
       if (row.kind === 'customer') custSet.add(norm);
       if (row.kind === 'alloy') alloySet.add(norm);
     });
-
     sharedTags = { customer: Array.from(custSet), alloy: Array.from(alloySet) };
     if (tagModal.classList.contains('open')) renderTagPicker();
   }
@@ -976,18 +1180,12 @@
   document.getElementById('saveNewTagBtn').addEventListener('click', async () => {
     const clean = normalizeTagName(newTagInput.value);
     if (!clean) return;
-    if (!currentUser) {
-      showToast('Сначала войдите в аккаунт', 'error');
-      openAuthModal();
-      return;
-    }
-
+    if (!currentUser) { showToast('Сначала войдите в аккаунт', 'error'); openAuthModal(); return; }
     const { error } = await sb.from('tags').insert({ kind: activeTagKind, name: clean });
     if (error && !String(error.message || '').toLowerCase().includes('duplicate')) {
       showToast(`Не удалось добавить тег: ${error.message}`, 'error');
       return;
     }
-
     addTagToInput(getInputForKind(activeTagKind), clean);
     newTagInput.value = '';
     await fetchSharedTags();
@@ -997,8 +1195,7 @@
   });
 
   function levenshteinDistance(a, b) {
-    const lenA = a.length;
-    const lenB = b.length;
+    const lenA = a.length, lenB = b.length;
     const dp = Array.from({ length: lenA + 1 }, (_, i) => [i]);
     for (let j = 1; j <= lenB; j++) dp[0][j] = j;
     for (let i = 1; i <= lenA; i++) {
@@ -1011,58 +1208,37 @@
   }
 
   function matchTagsInText(text, list, kind = 'alloy') {
-    const tokens = normalizeTagName(text)
-      .replace(/[^А-ЯA-Z0-9-]+/g, ' ')
-      .split(/\s+/)
-      .filter(t => t.length >= 2);
-
+    const tokens = normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, ' ').split(/\s+/).filter(t => t.length >= 2);
     const foldedTokens = tokens.map(foldConfusables);
     const compactText = normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, '');
     const foldedText = foldConfusables(text);
-    const found = [];
-    const suspects = [];
+    const found = [], suspects = [];
 
     list.forEach(tag => {
       const normTag = normalizeTagName(tag);
       const compactTag = normTag.replace(/[^А-ЯA-Z0-9-]+/g, '');
       const foldedTag = foldConfusables(tag);
       const tailTag = foldedTag.replace(/^[А-Я]{1,2}/, '');
-
-      const exactHit =
-        tokens.includes(normTag) ||
-        tokens.includes(compactTag) ||
-        (compactTag.length >= 3 && compactText.includes(compactTag));
-
-      const confusableHit =
-        foldedTag.length >= 4 &&
-        (foldedTokens.includes(foldedTag) ||
-          foldedText.includes(foldedTag) ||
-          (kind === 'alloy' && tailTag.length >= 3 && foldedTokens.some(t => t.endsWith(tailTag))));
-
-      if (exactHit || confusableHit) {
-        if (!found.includes(normTag)) found.push(normTag);
-        return;
-      }
-
+      const exactHit = tokens.includes(normTag) || tokens.includes(compactTag) || (compactTag.length >= 3 && compactText.includes(compactTag));
+      const confusableHit = foldedTag.length >= 4 && (
+        foldedTokens.includes(foldedTag) || foldedText.includes(foldedTag) ||
+        (kind === 'alloy' && tailTag.length >= 3 && foldedTokens.some(t => t.endsWith(tailTag)))
+      );
+      if (exactHit || confusableHit) { if (!found.includes(normTag)) found.push(normTag); return; }
       if (foldedTag.length >= 4) {
         const isSuspect = foldedTokens.some(tok => {
           if (tok.length < 3 || Math.abs(tok.length - foldedTag.length) > 3) return false;
-          const dist = levenshteinDistance(tok, foldedTag);
-          const ratio = 1 - dist / Math.max(tok.length, foldedTag.length);
+          const ratio = 1 - levenshteinDistance(tok, foldedTag) / Math.max(tok.length, foldedTag.length);
           return ratio >= 0.55;
         });
         if (isSuspect && !suspects.includes(normTag)) suspects.push(normTag);
       }
     });
-
     return { found, suspects };
   }
 
   function filterRelevantLines(rawText, matchedCustomers, matchedAlloys, suspectCustomers, suspectAlloys) {
-    const candidates = [...matchedCustomers, ...matchedAlloys, ...suspectCustomers, ...suspectAlloys]
-      .map(foldConfusables)
-      .filter(Boolean);
-
+    const candidates = [...matchedCustomers, ...matchedAlloys, ...suspectCustomers, ...suspectAlloys].map(foldConfusables).filter(Boolean);
     const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const kept = lines.filter(line => {
       const foldedLine = foldConfusables(line);
@@ -1073,7 +1249,6 @@
       });
       return hasCandidate || /[А-ЯЁ]{2,}\d{2,}|\d{2,}[А-ЯЁ]{2,}/i.test(line);
     });
-
     if (kept.length) return kept.join('\n');
     const summary = [];
     if (matchedCustomers.length) summary.push(`Заказчики: ${matchedCustomers.join(', ')}`);
@@ -1084,25 +1259,17 @@
   function extractTagsFromOcr(text) {
     const cust = matchTagsInText(text, sharedTags.customer, 'customer');
     const alloy = matchTagsInText(text, sharedTags.alloy, 'alloy');
-
     cust.found.forEach(c => addTagToInput(planNoteInput, c));
     alloy.found.forEach(a => addTagToInput(planAlloysInput, a));
-
     suspectTags = {
       customer: cust.suspects.filter(s => !cust.found.includes(s)),
       alloy: alloy.suspects.filter(s => !alloy.found.includes(s))
     };
     renderSuspectBars();
-
-    return {
-      customers: cust.found,
-      alloys: alloy.found,
-      suspectCustomers: suspectTags.customer,
-      suspectAlloys: suspectTags.alloy
-    };
+    return { customers: cust.found, alloys: alloy.found, suspectCustomers: suspectTags.customer, suspectAlloys: suspectTags.alloy };
   }
 
-  // Загрузка фото + OCR целиком
+  // Загрузка фото + OCR
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   const previewContainer = document.getElementById('previewContainer');
@@ -1118,24 +1285,14 @@
   dropzone.addEventListener('click', () => fileInput.click());
   dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('dragover');
-    if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
-  });
-  fileInput.addEventListener('change', (e) => {
-    if (e.target.files?.[0]) handleFile(e.target.files[0]);
-  });
+  dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]); });
+  fileInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); });
 
   function handleFile(file) {
-    if (!file.type.startsWith('image/')) {
-      showToast('Выберите изображение (JPG, PNG, WEBP)', 'error');
-      return;
-    }
+    if (!file.type.startsWith('image/')) { showToast('Выберите изображение (JPG, PNG, WEBP)', 'error'); return; }
     currentFile = file;
     suspectTags = { customer: [], alloy: [] };
     renderSuspectBars();
-
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -1154,16 +1311,10 @@
 
   async function compressImageForUpload(file, img) {
     if (!img) return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
-
-    const sw = img.naturalWidth;
-    const sh = img.naturalHeight;
+    const sw = img.naturalWidth, sh = img.naturalHeight;
     const maxEdge = Math.max(sw, sh);
     const scale = maxEdge > MAX_UPLOAD_EDGE ? MAX_UPLOAD_EDGE / maxEdge : 1;
-
-    if (scale === 1 && file.type === 'image/jpeg' && file.size < 900 * 1024) {
-      return { blob: file, ext: 'jpg' };
-    }
-
+    if (scale === 1 && file.type === 'image/jpeg' && file.size < 900 * 1024) return { blob: file, ext: 'jpg' };
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(sw * scale));
     canvas.height = Math.max(1, Math.round(sh * scale));
@@ -1171,20 +1322,15 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', UPLOAD_JPEG_QUALITY));
-    if (!blob || blob.size >= file.size) {
-      return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
-    }
+    if (!blob || blob.size >= file.size) return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
     return { blob, ext: 'jpg' };
   }
 
   function buildPreprocessedCanvas() {
-    const sw = loadedImg.naturalWidth;
-    const sh = loadedImg.naturalHeight;
+    const sw = loadedImg.naturalWidth, sh = loadedImg.naturalHeight;
     const preset = ocrPreset.value;
     const scale = preset === 'raw' ? 1 : (sw < 1400 ? 2 : 1.35);
-
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(sw * scale);
     canvas.height = Math.round(sh * scale);
@@ -1192,12 +1338,9 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(loadedImg, 0, 0, canvas.width, canvas.height);
-
     if (preset === 'raw') return canvas;
-
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = imgData.data;
-
     if (preset === 'soft') {
       for (let i = 0; i < d.length; i += 4) {
         const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -1211,34 +1354,22 @@
         d[i] = d[i + 1] = d[i + 2] = v;
       }
     }
-
     ctx.putImageData(imgData, 0, 0);
     return canvas;
   }
 
   function cleanFactoryOcrText(raw) {
-    return raw
-      .replace(/[|]/g, ' ')
-      .replace(/(\b(?:Ф|\$)\s*(?=\d{2,3}\b))/g, 'Ø ')
+    return raw.replace(/[|]/g, ' ').replace(/(\b(?:Ф|\$)\s*(?=\d{2,3}\b))/g, 'Ø ')
       .replace(/\b(?:пол\s*HIRE|пол\s*H1RE)\b/gi, 'НПЦ РК')
-      .replace(/\+\s*=\s*(?=\d{3,4}\s*°?C)/g, 't = ')
-      .replace(/[ \t]{2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+      .replace(/\+\s*=\s*(?=\d{3,4}\s*°?C)/g, 't = ').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   }
 
   async function runOCR() {
-    if (!loadedImg) return;
-    if (typeof Tesseract === 'undefined') {
-      ocrStatusText.textContent = 'OCR недоступен. Заполните текст вручную.';
-      return;
-    }
-
+    if (!loadedImg || typeof Tesseract === 'undefined') return;
     ocrProgressBar.style.display = 'block';
     ocrProgressFill.style.width = '5%';
     ocrStatusText.textContent = 'Читаю план целиком...';
     runOcrBtn.disabled = true;
-
     try {
       const processedCanvas = buildPreprocessedCanvas();
       const result = await Tesseract.recognize(processedCanvas, 'rus+eng', {
@@ -1251,22 +1382,14 @@
           }
         }
       });
-
       const cleaned = cleanFactoryOcrText(result.data.text || '');
       const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
       ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
-
       const parts = [];
       if (customers.length) parts.push(`заказчики: ${customers.join(', ')}`);
       if (alloys.length) parts.push(`марки: ${alloys.join(', ')}`);
-      const suspectCount = suspectCustomers.length + suspectAlloys.length;
-      if (suspectCount) parts.push(`сомнительных: ${suspectCount}`);
-
-      ocrStatusText.textContent = parts.length
-        ? `Готово. ${parts.join(' | ')}`
-        : (ocrText.value ? 'Готово. Выбери теги в словаре.' : 'Марки и заказчики не найдены — выбери вручную.');
-    } catch (err) {
-      console.error(err);
+      ocrStatusText.textContent = parts.length ? `Готово. ${parts.join(' | ')}` : 'Готово. Выбери теги в словаре.';
+    } catch (_) {
       ocrStatusText.textContent = 'Ошибка OCR. Заполните поля вручную.';
     } finally {
       ocrProgressFill.style.width = '100%';
@@ -1280,103 +1403,62 @@
     const cleaned = cleanFactoryOcrText(ocrText.value);
     const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
     ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
-    showToast(`Оставлены строки с тегами (${[...customers, ...alloys].join(', ') || 'проверь словарь'})`, 'info');
+    showToast('Оставлены строки с тегами', 'info');
   });
 
-  // Сохранение плана в Supabase
+  // Сохранение плана
   document.getElementById('savePlanBtn').addEventListener('click', async () => {
-    if (!currentUser) {
-      showToast('Сначала войдите в аккаунт сотрудника', 'error');
-      openAuthModal();
-      return;
-    }
-    if (!currentFile) {
-      showToast('Сначала выберите фото плана', 'error');
-      return;
-    }
-
+    if (!currentUser) { showToast('Сначала войдите в аккаунт сотрудника', 'error'); openAuthModal(); return; }
+    if (!currentFile) { showToast('Сначала выберите фото плана', 'error'); return; }
     const saveBtn = document.getElementById('savePlanBtn');
     saveBtn.disabled = true;
-
     try {
       const { blob: uploadBlob, ext: rawExt } = await compressImageForUpload(currentFile, loadedImg);
       const ext = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
       const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
       const { error: uploadError } = await sb.storage.from(BUCKET_NAME).upload(path, uploadBlob, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: uploadBlob.type || 'image/jpeg'
+        cacheControl: '3600', upsert: false, contentType: uploadBlob.type || 'image/jpeg'
       });
       if (uploadError) throw uploadError;
-
       const { data: pubData } = sb.storage.from(BUCKET_NAME).getPublicUrl(path);
       const note = planNoteInput.value.trim();
       const alloys = planAlloysInput.value.trim();
       const extracted = ocrText.value.trim();
       const dateLabel = new Date().toLocaleDateString('ru-RU');
       const title = note ? `${note} (${dateLabel})` : `План от ${dateLabel}`;
-
       const payload = { title, note, alloys, ocr_text: extracted, image_path: path, image_url: pubData.publicUrl, status: 'active' };
 
       lastOwnInsertAt = Date.now();
       let { error: insertError } = await sb.from('plans').insert(payload);
       if (insertError && String(insertError.message || '').includes('alloys')) {
-        const fallbackPayload = {
-          title,
-          note: alloys ? `${note}${note ? ' | ' : ''}Марки: ${alloys}` : note,
-          ocr_text: extracted,
-          image_path: path,
-          image_url: pubData.publicUrl,
-          status: 'active'
-        };
         lastOwnInsertAt = Date.now();
-        ({ error: insertError } = await sb.from('plans').insert(fallbackPayload));
+        ({ error: insertError } = await sb.from('plans').insert({
+          title, note: alloys ? `${note}${note ? ' | ' : ''}Марки: ${alloys}` : note,
+          ocr_text: extracted, image_path: path, image_url: pubData.publicUrl, status: 'active'
+        }));
       }
       if (insertError) throw insertError;
 
-      const kb = Math.round(uploadBlob.size / 1024);
-      showToast(`План добавлен в работу (фото ~${kb} КБ)`, 'success');
-      currentFile = null;
-      loadedImg = null;
-      suspectTags = { customer: [], alloy: [] };
-      renderSuspectBars();
-      fileInput.value = '';
-      previewContainer.style.display = 'none';
-      imagePreview.src = '';
-      planNoteInput.value = '';
-      planAlloysInput.value = '';
-      ocrText.value = '';
+      showToast(`План добавлен в работу (фото ~${Math.round(uploadBlob.size / 1024)} КБ)`, 'success');
+      currentFile = null; loadedImg = null;
+      suspectTags = { customer: [], alloy: [] }; renderSuspectBars();
+      fileInput.value = ''; previewContainer.style.display = 'none'; imagePreview.src = '';
+      planNoteInput.value = ''; planAlloysInput.value = ''; ocrText.value = '';
       ocrStatusText.textContent = 'Распознавание текста (OCR): ожидание фото';
-      runOcrBtn.disabled = true;
-      cleanOcrBtn.disabled = true;
-
+      runOcrBtn.disabled = true; cleanOcrBtn.disabled = true;
       await fetchPlans();
       switchTab('active');
     } catch (err) {
-      console.error(err);
       showToast(`Ошибка сохранения: ${err.message || err}`, 'error');
     } finally {
       saveBtn.disabled = false;
     }
   });
 
-  // Загрузка и отрисовка
   async function fetchPlans() {
-    if (!currentUser) {
-      cachedPlans = [];
-      renderAll();
-      return;
-    }
-    const { data, error } = await sb
-      .from('plans')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      showToast(`Не удалось загрузить планы: ${error.message}`, 'error');
-      return;
-    }
+    if (!currentUser) { cachedPlans = []; renderAll(); return; }
+    const { data, error } = await sb.from('plans').select('*').order('created_at', { ascending: false });
+    if (error) { showToast(`Не удалось загрузить планы: ${error.message}`, 'error'); return; }
     cachedPlans = data || [];
     renderAll();
   }
@@ -1384,21 +1466,13 @@
   function createCard(plan) {
     const card = document.createElement('div');
     card.className = 'card';
-
-    const dateStr = new Date(plan.created_at).toLocaleString('ru-RU', {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
+    const dateStr = new Date(plan.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const isDone = plan.status === 'archive';
-    const doneMeta = plan.completed_at
-      ? ` • Закрыто: ${new Date(plan.completed_at).toLocaleDateString('ru-RU')}${plan.completed_by ? ` (${plan.completed_by})` : ''}`
-      : '';
+    const doneMeta = plan.completed_at ? ` • Закрыто: ${new Date(plan.completed_at).toLocaleDateString('ru-RU')}${plan.completed_by ? ` (${plan.completed_by})` : ''}` : '';
 
     const imgWrap = document.createElement('div');
     imgWrap.className = 'card-img-wrap';
-    imgWrap.innerHTML = `
-      <img src="${escapeHtml(plan.image_url)}" alt="${escapeHtml(plan.title)}" loading="lazy" />
-      <span class="status-badge ${isDone ? 'badge-done' : 'badge-active'}">${isDone ? 'В архиве' : 'В работе'}</span>
-    `;
+    imgWrap.innerHTML = `<img src="${escapeHtml(plan.image_url)}" alt="${escapeHtml(plan.title)}" loading="lazy" /><span class="status-badge ${isDone ? 'badge-done' : 'badge-active'}">${isDone ? 'В архиве' : 'В работе'}</span>`;
     imgWrap.addEventListener('click', () => openModal(plan.image_url));
 
     const body = document.createElement('div');
@@ -1413,7 +1487,6 @@
 
     const actions = document.createElement('div');
     actions.className = 'card-actions';
-
     const statusBtn = document.createElement('button');
     statusBtn.className = `btn btn-sm ${isDone ? 'btn-secondary' : 'btn-success'}`;
     statusBtn.textContent = isDone ? '↩ Вернуть в работу' : '✓ Сделано';
@@ -1429,13 +1502,11 @@
     return card;
   }
 
-  // Статистика (неделя / месяц / год + круглые диаграммы)
+  // Статистика
   document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       statsPeriod = btn.dataset.period;
-      document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.period === statsPeriod);
-      });
+      document.querySelectorAll('#statsPeriodSwitch .period-btn').forEach(b => b.classList.toggle('active', b.dataset.period === statsPeriod));
       renderStats();
     });
   });
@@ -1448,104 +1519,52 @@
   }
 
   function splitTagField(raw) {
-    return (raw || '')
-      .split(/[,;|/]+/)
-      .map(s => normalizeTagName(s.replace(/^МАРКИ:\s*/i, '')))
-      .filter(Boolean);
+    return (raw || '').split(/[,;|/]+/).map(s => normalizeTagName(s.replace(/^МАРКИ:\s*/i, ''))).filter(Boolean);
   }
 
   function countFrequency(plans, kind) {
     const counts = new Map();
     const dict = sharedTags[kind] || [];
-
     plans.forEach(plan => {
       const explicit = kind === 'alloy' ? splitTagField(plan.alloys) : splitTagField(plan.note);
-      const seenInPlan = new Set();
-
-      explicit.forEach(t => {
-        if (!seenInPlan.has(t)) {
-          seenInPlan.add(t);
-          counts.set(t, (counts.get(t) || 0) + 1);
-        }
-      });
-
+      const seen = new Set();
+      explicit.forEach(t => { if (!seen.has(t)) { seen.add(t); counts.set(t, (counts.get(t) || 0) + 1); } });
       if (!explicit.length) {
-        const blob = `${plan.note || ''} ${plan.alloys || ''} ${plan.ocr_text || ''}`;
-        const matched = matchTagsInText(blob, dict, kind).found;
-        matched.forEach(t => {
-          if (!seenInPlan.has(t)) {
-            seenInPlan.add(t);
-            counts.set(t, (counts.get(t) || 0) + 1);
-          }
+        matchTagsInText(`${plan.note || ''} ${plan.alloys || ''} ${plan.ocr_text || ''}`, dict, kind).found.forEach(t => {
+          if (!seen.has(t)) { seen.add(t); counts.set(t, (counts.get(t) || 0) + 1); }
         });
       }
     });
-
-    return Array.from(counts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   }
 
   function renderDonutChart(containerId, items, emptyText) {
     const box = document.getElementById(containerId);
-    if (!items.length) {
-      box.innerHTML = `<div style="color:var(--text-muted); padding:28px 12px; text-align:center;">${emptyText}</div>`;
-      return;
-    }
-
+    if (!items.length) { box.innerHTML = `<div style="color:var(--text-muted); padding:28px 12px; text-align:center;">${emptyText}</div>`; return; }
     const top = items.slice(0, 6);
     const restCount = items.slice(6).reduce((acc, item) => acc + item.count, 0);
     const slices = restCount > 0 ? [...top, { name: 'Другие', count: restCount }] : top;
     const total = slices.reduce((acc, item) => acc + item.count, 0);
-
-    const r = 68;
-    const circ = 2 * Math.PI * r;
+    const r = 68, circ = 2 * Math.PI * r;
     let offset = 0;
-
     const circlesSvg = slices.map((item, idx) => {
-      const frac = item.count / total;
-      const dash = frac * circ;
+      const dash = (item.count / total) * circ;
       const color = CHART_COLORS[idx % CHART_COLORS.length];
-      const seg = `<circle cx="98" cy="98" r="${r}" fill="none" stroke="${color}" stroke-width="24"
-        stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}"
-        stroke-dashoffset="${(-offset).toFixed(2)}"
-        transform="rotate(-90 98 98)" />`;
+      const seg = `<circle cx="98" cy="98" r="${r}" fill="none" stroke="${color}" stroke-width="24" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 98 98)" />`;
       offset += dash;
       return seg;
     }).join('');
-
     const legendHtml = slices.map((item, idx) => {
       const color = CHART_COLORS[idx % CHART_COLORS.length];
       const pct = Math.round((item.count / total) * 100);
-      return `
-        <div class="legend-row">
-          <div class="legend-left">
-            <span class="legend-dot" style="background:${color};"></span>
-            <span class="legend-name">${escapeHtml(item.name)}</span>
-          </div>
-          <span class="legend-meta">${item.count} (${pct}%)</span>
-        </div>`;
+      return `<div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:${color};"></span><span class="legend-name">${escapeHtml(item.name)}</span></div><span class="legend-meta">${item.count} (${pct}%)</span></div>`;
     }).join('');
-
-    box.innerHTML = `
-      <div class="donut-wrap">
-        <svg width="196" height="196" viewBox="0 0 196 196">
-          <circle cx="98" cy="98" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="24" />
-          ${circlesSvg}
-        </svg>
-        <div class="donut-center">
-          <div class="donut-total">${total}</div>
-          <div class="donut-sub">упоминаний</div>
-        </div>
-      </div>
-      <div class="legend-list">${legendHtml}</div>
-    `;
+    box.innerHTML = `<div class="donut-wrap"><svg width="196" height="196" viewBox="0 0 196 196"><circle cx="98" cy="98" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="24" />${circlesSvg}</svg><div class="donut-center"><div class="donut-total">${total}</div><div class="donut-sub">упоминаний</div></div></div><div class="legend-list">${legendHtml}</div>`;
   }
 
   function renderStats() {
     const alloyBox = document.getElementById('alloyChartBox');
     const customerBox = document.getElementById('customerChartBox');
-
     if (!currentUser) {
       document.getElementById('kpiTotal').textContent = '0';
       document.getElementById('kpiActive').textContent = '0';
@@ -1555,112 +1574,71 @@
       customerBox.innerHTML = '<div style="color:var(--text-muted); padding:24px;">Войдите, чтобы увидеть статистику.</div>';
       return;
     }
-
     const cutoff = getPeriodCutoff(statsPeriod);
     const scoped = cachedPlans.filter(p => new Date(p.created_at) >= cutoff);
-
-    const activeCount = scoped.filter(p => p.status === 'active').length;
-    const archiveCount = scoped.filter(p => p.status === 'archive').length;
-
     const alloyFreq = countFrequency(scoped, 'alloy');
     const customerFreq = countFrequency(scoped, 'customer');
-
     document.getElementById('kpiTotal').textContent = scoped.length;
-    document.getElementById('kpiActive').textContent = activeCount;
-    document.getElementById('kpiArchive').textContent = archiveCount;
+    document.getElementById('kpiActive').textContent = scoped.filter(p => p.status === 'active').length;
+    document.getElementById('kpiArchive').textContent = scoped.filter(p => p.status === 'archive').length;
     document.getElementById('kpiUnique').textContent = `${alloyFreq.length} / ${customerFreq.length}`;
-
     renderDonutChart('alloyChartBox', alloyFreq, 'За выбранный период марок нет.');
     renderDonutChart('customerChartBox', customerFreq, 'За выбранный период заказчиков нет.');
   }
 
   function renderAll() {
-    const activeQuery = document.getElementById('searchActive').value.toLowerCase().trim();
     const archiveQuery = document.getElementById('searchArchive').value.toLowerCase().trim();
-
-    const filterFn = (plan, query) => {
-      if (!query) return true;
-      return `${plan.title} ${plan.note || ''} ${plan.alloys || ''} ${plan.ocr_text || ''}`.toLowerCase().includes(query);
-    };
-
     const activePlans = cachedPlans.filter(p => p.status === 'active');
     const archivePlans = cachedPlans.filter(p => p.status === 'archive');
-
     document.getElementById('countActive').textContent = activePlans.length;
     document.getElementById('countArchive').textContent = archivePlans.length;
 
     const activeGrid = document.getElementById('activeGrid');
     const archiveGrid = document.getElementById('archiveGrid');
-    activeGrid.innerHTML = '';
-    archiveGrid.innerHTML = '';
+    activeGrid.innerHTML = ''; archiveGrid.innerHTML = '';
 
     if (!currentUser) {
-      const msg = `
-        <div class="empty-state">
-          <div style="margin-bottom:14px; font-size:1.05rem;">Войдите в аккаунт, чтобы видеть планы цеха и загружать фото.</div>
-          <button class="btn btn-primary" style="width:auto;" onclick="openAuthModal()">Войти в аккаунт</button>
-        </div>`;
-      activeGrid.innerHTML = msg;
-      archiveGrid.innerHTML = msg;
-      renderStats();
-      return;
+      const msg = `<div class="empty-state"><div style="margin-bottom:14px; font-size:1.05rem;">Войдите в аккаунт, чтобы видеть планы и загружать фото.</div><button class="btn btn-primary" style="width:auto;" onclick="openAuthModal()">Войти в аккаунт</button></div>`;
+      activeGrid.innerHTML = msg; archiveGrid.innerHTML = msg;
+      renderStats(); return;
     }
 
-    const filteredActive = activePlans.filter(p => filterFn(p, activeQuery));
-    activeGrid.innerHTML = filteredActive.length
-      ? ''
-      : `<div class="empty-state">${activeQuery ? 'Ничего не найдено.' : 'Активных планов пока нет.'}</div>`;
-    filteredActive.forEach(p => activeGrid.appendChild(createCard(p)));
+    activeGrid.innerHTML = activePlans.length ? '' : '<div class="empty-state">Активных планов пока нет.</div>';
+    activePlans.forEach(p => activeGrid.appendChild(createCard(p)));
 
-    const filteredArchive = archivePlans.filter(p => filterFn(p, archiveQuery));
-    archiveGrid.innerHTML = filteredArchive.length
-      ? ''
-      : `<div class="empty-state">${archiveQuery ? 'В архиве ничего не найдено.' : 'Архив пока пуст.'}</div>`;
+    const filteredArchive = archivePlans.filter(p => !archiveQuery || `${p.title} ${p.note || ''} ${p.alloys || ''} ${p.ocr_text || ''}`.toLowerCase().includes(archiveQuery));
+    archiveGrid.innerHTML = filteredArchive.length ? '' : `<div class="empty-state">${archiveQuery ? 'В архиве ничего не найдено.' : 'Архив пока пуст.'}</div>`;
     filteredArchive.forEach(p => archiveGrid.appendChild(createCard(p)));
-
     renderStats();
   }
 
-  document.getElementById('searchActive').addEventListener('input', renderAll);
   document.getElementById('searchArchive').addEventListener('input', renderAll);
 
   async function toggleStatus(id, newStatus) {
-    const payload = newStatus === 'archive'
-      ? { status: 'archive', completed_at: new Date().toISOString(), completed_by: currentUser?.email || null }
-      : { status: 'active', completed_at: null, completed_by: null };
-
+    const prof = (() => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch (_) { return {}; } })();
+    const who = prof.name || currentUser?.email || null;
+    const payload = newStatus === 'archive' ? { status: 'archive', completed_at: new Date().toISOString(), completed_by: who } : { status: 'active', completed_at: null, completed_by: null };
     const { error } = await sb.from('plans').update(payload).eq('id', id);
-    if (error) {
-      showToast(`Ошибка обновления: ${error.message}`, 'error');
-      return;
-    }
+    if (error) { showToast(`Ошибка обновления: ${error.message}`, 'error'); return; }
     showToast(newStatus === 'archive' ? 'Перенесено в архив' : 'Возвращено в работу', 'success');
     await fetchPlans();
   }
 
   async function removePlan(plan) {
     if (!confirm('Точно удалить запись и фото из хранилища?')) return;
-
-    if (plan.image_path) {
-      await sb.storage.from(BUCKET_NAME).remove([plan.image_path]);
-    }
+    if (plan.image_path) await sb.storage.from(BUCKET_NAME).remove([plan.image_path]);
     const { error } = await sb.from('plans').delete().eq('id', plan.id);
-    if (error) {
-      showToast(`Ошибка удаления: ${error.message}`, 'error');
-      return;
-    }
+    if (error) { showToast(`Ошибка удаления: ${error.message}`, 'error'); return; }
     showToast('Запись удалена', 'info');
     await fetchPlans();
   }
 
-  // Лайтбокс
   const modal = document.getElementById('imageModal');
   const modalImg = document.getElementById('modalImg');
   function openModal(url) { modalImg.src = url; modal.classList.add('open'); }
   document.getElementById('modalClose').addEventListener('click', () => modal.classList.remove('open'));
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
-  // Realtime
   function subscribeRealtime() {
     if (realtimeChannel) sb.removeChannel(realtimeChannel);
     realtimeChannel = sb
@@ -1681,18 +1659,15 @@
       .subscribe();
 
     if (tagsChannel) sb.removeChannel(tagsChannel);
-    tagsChannel = sb
-      .channel('tags-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tags' }, async () => {
-        await fetchSharedTags();
-        renderStats();
-      })
-      .subscribe();
+    tagsChannel = sb.channel('tags-realtime').on('postgres_changes', { event: '*', schema: 'public', table: 'tags' }, async () => {
+      await fetchSharedTags(); renderStats();
+    }).subscribe();
   }
 
-  // Старт
   (async () => {
-    updateNotifyBtnUI();
+    loadProfile();
+    updateNotifyUI();
+    updateInstallUI();
     const { data } = await sb.auth.getSession();
     currentUser = data.session?.user || null;
     updateAuthUI();
@@ -1710,9 +1685,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.error('SW error:', err);
-      });
+      navigator.serviceWorker.register('./sw.js').catch((err) => console.error('SW error:', err));
     });
   }
 </script>
