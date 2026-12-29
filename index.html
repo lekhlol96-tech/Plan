@@ -491,19 +491,6 @@
   </div>
 
   <div class="drawer-block">
-    <div class="drawer-title">Личные данные участника</div>
-    <div class="form-group" style="margin-bottom:6px;">
-      <label for="profileName">Имя / позывной</label>
-      <input type="text" id="profileName" placeholder="Например: Алексей, 1 смена" />
-    </div>
-    <div class="form-group" style="margin-bottom:6px;">
-      <label for="profilePhone">Телефон</label>
-      <input type="tel" id="profilePhone" placeholder="+7 (999) 000-00-00" />
-    </div>
-    <button type="button" class="btn btn-success btn-sm" id="saveProfileBtn">Сохранить данные</button>
-  </div>
-
-  <div class="drawer-block">
     <div class="drawer-title">Уведомления о новых планах</div>
     <div class="switch-row">
       <span id="notifyStateText" style="font-size:0.9rem; color:var(--text-muted);">Выключены</span>
@@ -687,7 +674,6 @@
   const MAX_UPLOAD_EDGE = 1800;
   const UPLOAD_JPEG_QUALITY = 0.82;
   const NOTIFY_PREF_KEY = 'planrabot_notify_enabled';
-  const PROFILE_KEY = 'planrabot_worker_profile';
 
   const DEFAULT_CUSTOMERS = ['МЦЕНСК', 'НСИС', 'ЧКС', 'НПЦ РК'];
   const DEFAULT_ALLOYS = ['ВТ1-0', 'ВТ6', 'ХН35ВТ', 'ЭИ696'];
@@ -742,26 +728,6 @@
   document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
   document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
   drawerBackdrop.addEventListener('click', closeDrawer);
-
-  const profileNameInput = document.getElementById('profileName');
-  const profilePhoneInput = document.getElementById('profilePhone');
-  function loadProfile() {
-    try {
-      const raw = localStorage.getItem(PROFILE_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw);
-      profileNameInput.value = p.name || '';
-      profilePhoneInput.value = p.phone || '';
-    } catch (_) {}
-  }
-  document.getElementById('saveProfileBtn').addEventListener('click', () => {
-    const payload = {
-      name: profileNameInput.value.trim(),
-      phone: profilePhoneInput.value.trim()
-    };
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(payload));
-    showToast('Данные участника сохранены', 'success');
-  });
 
   function isNotifyEnabled() {
     const saved = localStorage.getItem(NOTIFY_PREF_KEY);
@@ -1600,8 +1566,7 @@
 
   async function toggleStatus(id, newStatus) {
     if (!isAdmin()) { showToast('Менять статус может только администратор', 'error'); return; }
-    const prof = (() => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch (_) { return {}; } })();
-    const who = prof.name || currentUser?.email || null;
+    const who = currentUser?.email || null;
     const payload = newStatus === 'archive' ? { status: 'archive', completed_at: new Date().toISOString(), completed_by: who } : { status: 'active', completed_at: null, completed_by: null };
     const { error } = await sb.from('plans').update(payload).eq('id', id);
     if (error) { showToast(`Ошибка обновления: ${error.message}`, 'error'); return; }
@@ -1651,7 +1616,6 @@
   }
 
   (async () => {
-    loadProfile();
     updateNotifyUI();
     const { data } = await sb.auth.getSession();
     currentUser = data.session?.user || null;
