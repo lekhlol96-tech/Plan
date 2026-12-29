@@ -544,7 +544,7 @@
         <div class="progress-bar" id="ocrProgressBar">
           <div class="progress-fill" id="ocrProgressFill"></div>
         </div>
-        <textarea id="ocrText" placeholder="Здесь останутся только строки с марками и заказчиками..."></textarea>
+        <textarea id="ocrText" placeholder="Здесь останутся только заказчики и марки..."></textarea>
       </div>
 
       <div class="form-group">
@@ -847,7 +847,6 @@
     if (document.visibilityState === 'visible') resetUnreadTitle();
   });
 
-  // Вкладки (мгновенно, без задержки)
   const navButtons = document.querySelectorAll('.nav-btn');
   const sections = document.querySelectorAll('.tab-section');
 
@@ -868,7 +867,6 @@
   navButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
   document.getElementById('goUploadBtn').addEventListener('click', () => switchTab('upload'));
 
-  // Авторизация
   const authModal = document.getElementById('authModal');
   window.openAuthModal = () => { closeDrawer(); authModal.classList.add('open'); };
   document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
@@ -928,7 +926,6 @@
     }
   }
 
-  // Общие словари тегов
   const planNoteInput = document.getElementById('planNote');
   const planAlloysInput = document.getElementById('planAlloys');
   const suspectCustomersBar = document.getElementById('suspectCustomersBar');
@@ -945,10 +942,11 @@
 
   function foldConfusables(str) {
     return normalizeTagName(str)
-      .replace(/X/g, 'Х').replace(/H/g, 'Н').replace(/B/g, 'В').replace(/M/g, 'М')
-      .replace(/T/g, 'Т').replace(/P/g, 'Р').replace(/C/g, 'С').replace(/K/g, 'К')
-      .replace(/A/g, 'А').replace(/E/g, 'Е').replace(/S/g, '5').replace(/I/g, '1')
-      .replace(/З/g, '3').replace(/[ОO]/g, '0').replace(/Б/g, '6').replace(/[^А-Я0-9-]/g, '');
+      .replace(/[XХ]/g, 'Х').replace(/[HН]/g, 'Н').replace(/[BВ]/g, 'В')
+      .replace(/[MМ]/g, 'М').replace(/[TТ]/g, 'Т').replace(/[PР]/g, 'Р')
+      .replace(/[CС]/g, 'С').replace(/[KК]/g, 'К').replace(/[AА]/g, 'А')
+      .replace(/[EЕЁ]/g, 'Е').replace(/Й/g, 'И').replace(/Q/g, '0')
+      .replace(/[ОO]/g, '0').replace(/Б/g, '6').replace(/[^А-Я0-9-]/g, '');
   }
 
   function getInputForKind(kind) { return kind === 'customer' ? planNoteInput : planAlloysInput; }
@@ -971,7 +969,9 @@
     if (idx >= 0) parts.splice(idx, 1);
     else parts.push(clean);
     inputEl.value = parts.join(', ');
-    suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
+    suspectTags[kind] = suspectTags[kind].filter(
+      s => normalizeTagName(typeof s === 'string' ? s : s.tag) !== clean
+    );
     renderSuspectBars();
     if (tagModal.classList.contains('open') && activeTagKind === kind) renderTagPicker();
   }
@@ -992,7 +992,9 @@
     ];
     configs.forEach(({ kind, bar, label }) => {
       const selected = getSelectedSet(kind);
-      const list = (suspectTags[kind] || []).filter(t => !selected.has(normalizeTagName(t)));
+      const list = (suspectTags[kind] || [])
+        .map(item => (typeof item === 'string' ? { tag: item, hint: '' } : item))
+        .filter(item => !selected.has(normalizeTagName(item.tag)));
       bar.innerHTML = '';
       if (!list.length) { bar.style.display = 'none'; return; }
       bar.style.display = 'flex';
@@ -1000,12 +1002,13 @@
       lbl.className = 'suspect-label';
       lbl.textContent = label;
       bar.appendChild(lbl);
-      list.forEach(tag => {
+      list.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'suspect-chip';
-        btn.textContent = `+ ${tag}`;
-        btn.addEventListener('click', () => toggleTagInInput(kind, tag));
+        btn.textContent = item.hint ? `+ ${item.tag} ← ${item.hint}` : `+ ${item.tag}`;
+        btn.title = item.hint ? `OCR прочитал как: ${item.hint}` : item.tag;
+        btn.addEventListener('click', () => toggleTagInInput(kind, item.tag));
         bar.appendChild(btn);
       });
     });
@@ -1022,7 +1025,9 @@
     const { error } = await sb.from('tags').delete().eq('kind', kind).eq('name', clean);
     if (error) { showToast(`Не удалось удалить: ${error.message}`, 'error'); return; }
     removeTagFromInput(kind, clean);
-    suspectTags[kind] = suspectTags[kind].filter(s => normalizeTagName(s) !== clean);
+    suspectTags[kind] = suspectTags[kind].filter(
+      s => normalizeTagName(typeof s === 'string' ? s : s.tag) !== clean
+    );
     await fetchSharedTags();
     renderSuspectBars();
     renderTagPicker();
@@ -1032,7 +1037,9 @@
   function renderTagPicker() {
     const query = normalizeTagName(tagSearchInput.value);
     const selected = getSelectedSet(activeTagKind);
-    const suspects = new Set((suspectTags[activeTagKind] || []).map(normalizeTagName));
+    const suspects = new Set(
+      (suspectTags[activeTagKind] || []).map(s => normalizeTagName(typeof s === 'string' ? s : s.tag))
+    );
     const list = (sharedTags[activeTagKind] || []).filter(name => !query || normalizeTagName(name).includes(query));
     const admin = isAdmin();
 
@@ -1137,52 +1144,71 @@
   }
 
   function matchTagsInText(text, list, kind = 'alloy') {
-    const tokens = normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+    const rawNorm = normalizeTagName(text);
+    const tokens = rawNorm.replace(/[^А-ЯA-Z0-9-]+/g, ' ').split(/\s+/).filter(t => t.length >= 2);
     const foldedTokens = tokens.map(foldConfusables);
-    const compactText = normalizeTagName(text).replace(/[^А-ЯA-Z0-9-]+/g, '');
-    const foldedText = foldConfusables(text);
-    const found = [], suspects = [];
+    const compactText = rawNorm.replace(/[^А-ЯA-Z0-9]+/g, '');
+    const foldedText = foldConfusables(text).replace(/-/g, '');
+    const found = [];
+    const suspectsMap = new Map();
+
+    const pushSuspect = (tag, hint) => {
+      const norm = normalizeTagName(tag);
+      if (found.includes(norm)) return;
+      const prev = suspectsMap.get(norm);
+      if (!prev || (hint && !prev.hint)) suspectsMap.set(norm, { tag: norm, hint: hint || '' });
+    };
 
     list.forEach(tag => {
       const normTag = normalizeTagName(tag);
-      const compactTag = normTag.replace(/[^А-ЯA-Z0-9-]+/g, '');
-      const foldedTag = foldConfusables(tag);
-      const tailTag = foldedTag.replace(/^[А-Я]{1,2}/, '');
-      const exactHit = tokens.includes(normTag) || tokens.includes(compactTag) || (compactTag.length >= 3 && compactText.includes(compactTag));
-      const confusableHit = foldedTag.length >= 4 && (
-        foldedTokens.includes(foldedTag) || foldedText.includes(foldedTag) ||
-        (kind === 'alloy' && tailTag.length >= 3 && foldedTokens.some(t => t.endsWith(tailTag)))
-      );
-      if (exactHit || confusableHit) { if (!found.includes(normTag)) found.push(normTag); return; }
-      if (foldedTag.length >= 4) {
-        const isSuspect = foldedTokens.some(tok => {
-          if (tok.length < 3 || Math.abs(tok.length - foldedTag.length) > 3) return false;
-          const ratio = 1 - levenshteinDistance(tok, foldedTag) / Math.max(tok.length, foldedTag.length);
-          return ratio >= 0.55;
+      if (normTag.length < 2) return;
+      const compactTag = normTag.replace(/[^А-ЯA-Z0-9]+/g, '');
+      const foldedTag = foldConfusables(tag).replace(/-/g, '');
+
+      const exactHit =
+        tokens.includes(normTag) ||
+        tokens.includes(compactTag) ||
+        (compactTag.length >= 2 && compactText.includes(compactTag)) ||
+        (foldedTag.length >= 2 && foldedText.includes(foldedTag));
+
+      if (exactHit) {
+        if (!found.includes(normTag)) found.push(normTag);
+        return;
+      }
+
+      if (kind === 'alloy' && foldedTag.length >= 4) {
+        let bestTok = '';
+        let bestRatio = 0;
+        foldedTokens.forEach((tok, i) => {
+          const cleanTok = tok.replace(/-/g, '');
+          if (cleanTok.length < 3 || Math.abs(cleanTok.length - foldedTag.length) > 2) return;
+          const ratio = 1 - levenshteinDistance(cleanTok, foldedTag) / Math.max(cleanTok.length, foldedTag.length);
+          if (ratio > bestRatio) { bestRatio = ratio; bestTok = tokens[i]; }
         });
-        if (isSuspect && !suspects.includes(normTag)) suspects.push(normTag);
+        if (bestRatio >= 0.72) pushSuspect(normTag, bestTok);
       }
     });
-    return { found, suspects };
+
+    return { found, suspects: Array.from(suspectsMap.values()) };
   }
 
-  function filterRelevantLines(rawText, matchedCustomers, matchedAlloys, suspectCustomers, suspectAlloys) {
-    const candidates = [...matchedCustomers, ...matchedAlloys, ...suspectCustomers, ...suspectAlloys].map(foldConfusables).filter(Boolean);
-    const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const kept = lines.filter(line => {
-      const foldedLine = foldConfusables(line);
-      if (!foldedLine) return false;
-      const hasCandidate = candidates.some(tag => {
-        const tail = tag.replace(/^[А-Я]{1,2}/, '');
-        return foldedLine.includes(tag) || (tail.length >= 3 && foldedLine.includes(tail));
-      });
-      return hasCandidate || /[А-ЯЁ]{2,}\d{2,}|\d{2,}[А-ЯЁ]{2,}/i.test(line);
-    });
-    if (kept.length) return kept.join('\n');
-    const summary = [];
-    if (matchedCustomers.length) summary.push(`Заказчики: ${matchedCustomers.join(', ')}`);
-    if (matchedAlloys.length) summary.push(`Марки: ${matchedAlloys.join(', ')}`);
-    return summary.join('\n');
+  function stripPlanNoise(raw) {
+    return (raw || '')
+      .replace(/№\s*\d[\d-]*/gi, ' ')
+      .replace(/\bпл\.?\s*\d[\d-]*/gi, ' ')
+      .replace(/[Ø∅@]\s*\d+(?:[.,]\d+)?(?:\s*[+-]\d+)?/g, ' ')
+      .replace(/\bt\s*=\s*\d+\s*°?\s*C?/gi, ' ')
+      .replace(/\b\d+\s*(?:шт|wm)\.?/gi, ' ')
+      .replace(/выд\.\s*\d+\s*мин\.?/gi, ' ');
+  }
+
+  function formatCleanSummary(customers, alloys, suspectCustomers = [], suspectAlloys = []) {
+    const lines = [];
+    if (customers.length) lines.push(`Заказчики: ${customers.join(', ')}`);
+    if (alloys.length) lines.push(`Марки: ${alloys.join(', ')}`);
+    const suspects = [...suspectCustomers, ...suspectAlloys];
+    if (suspects.length) lines.push(`Проверить: ${suspects.join(', ')}`);
+    return lines.join('\n');
   }
 
   function extractTagsFromOcr(text) {
@@ -1191,11 +1217,16 @@
     cust.found.forEach(c => addTagToInput(planNoteInput, c));
     alloy.found.forEach(a => addTagToInput(planAlloysInput, a));
     suspectTags = {
-      customer: cust.suspects.filter(s => !cust.found.includes(s)),
-      alloy: alloy.suspects.filter(s => !alloy.found.includes(s))
+      customer: cust.suspects.filter(s => !cust.found.includes(s.tag)),
+      alloy: alloy.suspects.filter(s => !alloy.found.includes(s.tag))
     };
     renderSuspectBars();
-    return { customers: cust.found, alloys: alloy.found, suspectCustomers: suspectTags.customer, suspectAlloys: suspectTags.alloy };
+    return {
+      customers: cust.found,
+      alloys: alloy.found,
+      suspectCustomers: suspectTags.customer.map(s => s.tag),
+      suspectAlloys: suspectTags.alloy.map(s => s.tag)
+    };
   }
 
   const dropzone = document.getElementById('dropzone');
@@ -1328,9 +1359,9 @@
           }
         }
       });
-      const cleaned = cleanFactoryOcrText(result.data.text || '');
+      const cleaned = cleanFactoryOcrText(stripPlanNoise(result.data.text || ''));
       const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
-      ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
+      ocrText.value = formatCleanSummary(customers, alloys, suspectCustomers, suspectAlloys);
       const parts = [];
       if (customers.length) parts.push(`заказчики: ${customers.join(', ')}`);
       if (alloys.length) parts.push(`марки: ${alloys.join(', ')}`);
@@ -1346,10 +1377,10 @@
 
   runOcrBtn.addEventListener('click', runOCR);
   cleanOcrBtn.addEventListener('click', () => {
-    const cleaned = cleanFactoryOcrText(ocrText.value);
+    const cleaned = cleanFactoryOcrText(stripPlanNoise(ocrText.value));
     const { customers, alloys, suspectCustomers, suspectAlloys } = extractTagsFromOcr(cleaned);
-    ocrText.value = filterRelevantLines(cleaned, customers, alloys, suspectCustomers, suspectAlloys);
-    showToast('Оставлены строки с тегами', 'info');
+    ocrText.value = formatCleanSummary(customers, alloys, suspectCustomers, suspectAlloys);
+    showToast('Оставлены только марки и заказчики', 'info');
   });
 
   document.getElementById('savePlanBtn').addEventListener('click', async () => {
