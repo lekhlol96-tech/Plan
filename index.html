@@ -553,7 +553,7 @@
             <option value="soft">Мягкий (без порога)</option>
             <option value="raw">Без обработки</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="cleanOcrBtn" disabled>Только марки и заказчики</button>
+          <button type="button" id="cleanOcrBtn" disabled class="btn btn-secondary btn-sm">Только марки и заказчики</button>
         </div>
         <div class="progress-bar" id="ocrProgressBar">
           <div class="progress-fill" id="ocrProgressFill"></div>
@@ -645,7 +645,7 @@
     </div>
     <input type="text" id="tagSearchInput" placeholder="Поиск по списку..." />
     <div class="picker-list" id="tagPickerList"></div>
-    <div class="add-tag-row">
+    <div class="add-tag-row" id="addTagRow">
       <input type="text" id="newTagInput" placeholder="Новый тег для всей команды..." />
       <button type="button" class="btn btn-success btn-sm" id="saveNewTagBtn">+ Добавить</button>
     </div>
@@ -683,6 +683,7 @@
   const SUPABASE_URL = 'https://dlfdklkqyigxfkbpqjop.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zRHw5xW6r5z7dzSmQLSf5Q_mB6gdKY5';
   const BUCKET_NAME = 'plan-photos';
+  const ADMIN_USER_ID = '466cc9b1-5cc9-4764-9090-662ce625ffac';
   const MAX_UPLOAD_EDGE = 1800;
   const UPLOAD_JPEG_QUALITY = 0.82;
   const NOTIFY_PREF_KEY = 'planrabot_notify_enabled';
@@ -709,6 +710,10 @@
   let statsPeriod = 'month';
   let realtimeChannel = null;
   let tagsChannel = null;
+
+  function isAdmin() {
+    return Boolean(currentUser && currentUser.id === ADMIN_USER_ID);
+  }
 
   function showToast(message, type = 'info') {
     const container = document.getElementById('toastContainer');
@@ -880,6 +885,10 @@
   const sections = document.querySelectorAll('.tab-section');
 
   function switchTab(tabName) {
+    if (tabName === 'upload' && !isAdmin()) {
+      showToast('Загружать планы может только администратор', 'error');
+      tabName = 'active';
+    }
     navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
     sections.forEach(sec => {
       if (sec.id === `tab-${tabName}`) {
@@ -934,15 +943,27 @@
     const emailEl = document.getElementById('userEmail');
     const openBtn = document.getElementById('openAuthBtn');
     const logoutBtn = document.getElementById('logoutBtn');
+    const uploadNavBtn = document.querySelector('.nav-btn[data-tab="upload"]');
+    const goUploadBtn = document.getElementById('goUploadBtn');
+    const addTagRow = document.getElementById('addTagRow');
+    const admin = isAdmin();
 
     if (currentUser) {
-      emailEl.textContent = currentUser.email;
+      emailEl.textContent = admin ? `${currentUser.email} (админ)` : `${currentUser.email} (только просмотр)`;
       openBtn.style.display = 'none';
       logoutBtn.style.display = 'inline-flex';
     } else {
       emailEl.textContent = 'Гость (нужен вход)';
       openBtn.style.display = 'inline-flex';
       logoutBtn.style.display = 'none';
+    }
+
+    if (uploadNavBtn) uploadNavBtn.style.display = admin ? '' : 'none';
+    if (goUploadBtn) goUploadBtn.style.display = admin ? '' : 'none';
+    if (addTagRow) addTagRow.style.display = admin ? 'flex' : 'none';
+
+    if (!admin && document.getElementById('tab-upload')?.classList.contains('active')) {
+      switchTab('active');
     }
   }
 
@@ -1035,7 +1056,7 @@
   async function deleteSharedTag(kind, name) {
     const clean = normalizeTagName(name);
     if (!clean) return;
-    if (!currentUser) { showToast('Сначала войдите в аккаунт', 'error'); openAuthModal(); return; }
+    if (!isAdmin()) { showToast('Удалять теги может только администратор', 'error'); return; }
     if (!confirm(`Удалить «${clean}» из общего словаря?`)) return;
     const { error } = await sb.from('tags').delete().eq('kind', kind).eq('name', clean);
     if (error) { showToast(`Не удалось удалить: ${error.message}`, 'error'); return; }
@@ -1052,10 +1073,11 @@
     const selected = getSelectedSet(activeTagKind);
     const suspects = new Set((suspectTags[activeTagKind] || []).map(normalizeTagName));
     const list = (sharedTags[activeTagKind] || []).filter(name => !query || normalizeTagName(name).includes(query));
+    const admin = isAdmin();
 
     tagPickerList.innerHTML = '';
     if (!list.length) {
-      tagPickerList.innerHTML = '<div style="color:var(--text-muted); font-size:0.86rem;">Ничего не найдено — добавь ниже.</div>';
+      tagPickerList.innerHTML = `<div style="color:var(--text-muted); font-size:0.86rem;">${admin ? 'Ничего не найдено — добавь ниже.' : 'Ничего не найдено.'}</div>`;
       return;
     }
 
@@ -1072,13 +1094,17 @@
       btn.textContent = isSuspect ? `${name} ?` : name;
       btn.addEventListener('click', () => toggleTagInInput(activeTagKind, name));
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'picker-del';
-      delBtn.textContent = '×';
-      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteSharedTag(activeTagKind, norm); });
+      wrap.appendChild(btn);
 
-      wrap.append(btn, delBtn);
+      if (admin) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'picker-del';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteSharedTag(activeTagKind, norm); });
+        wrap.appendChild(delBtn);
+      }
+
       tagPickerList.appendChild(wrap);
     });
   }
@@ -1088,6 +1114,7 @@
     tagModalTitle.textContent = kind === 'customer' ? 'Заказчики (общий словарь)' : 'Марки металла (общий словарь)';
     tagSearchInput.value = '';
     newTagInput.value = '';
+    document.getElementById('addTagRow').style.display = isAdmin() ? 'flex' : 'none';
     renderTagPicker();
     tagModal.classList.add('open');
   }
@@ -1121,7 +1148,7 @@
   document.getElementById('saveNewTagBtn').addEventListener('click', async () => {
     const clean = normalizeTagName(newTagInput.value);
     if (!clean) return;
-    if (!currentUser) { showToast('Сначала войдите в аккаунт', 'error'); openAuthModal(); return; }
+    if (!isAdmin()) { showToast('Добавлять теги может только администратор', 'error'); return; }
     const { error } = await sb.from('tags').insert({ kind: activeTagKind, name: clean });
     if (error && !String(error.message || '').toLowerCase().includes('duplicate')) {
       showToast(`Не удалось добавить тег: ${error.message}`, 'error');
@@ -1348,6 +1375,7 @@
 
   document.getElementById('savePlanBtn').addEventListener('click', async () => {
     if (!currentUser) { showToast('Сначала войдите в аккаунт сотрудника', 'error'); openAuthModal(); return; }
+    if (!isAdmin()) { showToast('Загружать планы может только администратор', 'error'); return; }
     if (!currentFile) { showToast('Сначала выберите фото плана', 'error'); return; }
     const saveBtn = document.getElementById('savePlanBtn');
     saveBtn.disabled = true;
@@ -1424,20 +1452,25 @@
       ${plan.ocr_text ? `<div class="card-ocr">${escapeHtml(plan.ocr_text)}</div>` : ''}
     `;
 
-    const actions = document.createElement('div');
-    actions.className = 'card-actions';
-    const statusBtn = document.createElement('button');
-    statusBtn.className = `btn btn-sm ${isDone ? 'btn-secondary' : 'btn-success'}`;
-    statusBtn.textContent = isDone ? '↩ Вернуть в работу' : '✓ Сделано';
-    statusBtn.addEventListener('click', () => toggleStatus(plan.id, isDone ? 'active' : 'archive'));
+    card.append(imgWrap, body);
 
-    const delBtn = document.createElement('button');
-    delBtn.className = 'btn btn-danger btn-sm';
-    delBtn.textContent = 'Удалить';
-    delBtn.addEventListener('click', () => removePlan(plan));
+    if (isAdmin()) {
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      const statusBtn = document.createElement('button');
+      statusBtn.className = `btn btn-sm ${isDone ? 'btn-secondary' : 'btn-success'}`;
+      statusBtn.textContent = isDone ? '↩ Вернуть в работу' : '✓ Сделано';
+      statusBtn.addEventListener('click', () => toggleStatus(plan.id, isDone ? 'active' : 'archive'));
 
-    actions.append(statusBtn, delBtn);
-    card.append(imgWrap, body, actions);
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger btn-sm';
+      delBtn.textContent = 'Удалить';
+      delBtn.addEventListener('click', () => removePlan(plan));
+
+      actions.append(statusBtn, delBtn);
+      card.appendChild(actions);
+    }
+
     return card;
   }
 
@@ -1553,6 +1586,7 @@
   document.getElementById('searchArchive').addEventListener('input', renderAll);
 
   async function toggleStatus(id, newStatus) {
+    if (!isAdmin()) { showToast('Менять статус может только администратор', 'error'); return; }
     const prof = (() => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch (_) { return {}; } })();
     const who = prof.name || currentUser?.email || null;
     const payload = newStatus === 'archive' ? { status: 'archive', completed_at: new Date().toISOString(), completed_by: who } : { status: 'active', completed_at: null, completed_by: null };
@@ -1563,6 +1597,7 @@
   }
 
   async function removePlan(plan) {
+    if (!isAdmin()) { showToast('Удалять планы может только администратор', 'error'); return; }
     if (!confirm('Точно удалить запись и фото из хранилища?')) return;
     if (plan.image_path) await sb.storage.from(BUCKET_NAME).remove([plan.image_path]);
     const { error } = await sb.from('plans').delete().eq('id', plan.id);
