@@ -7,7 +7,6 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1e293b" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -205,9 +204,9 @@
 
     main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 16px 64px; flex: 1; }
 
-    .tab-section { display: none; opacity: 0; transform: translateY(12px); transition: opacity 0.25s ease, transform 0.25s ease; }
+    .tab-section { display: none; opacity: 1; transform: none; transition: none; }
     .tab-section.active { display: block; }
-    .tab-section.visible { opacity: 1; transform: translateY(0); }
+    .tab-section.visible { opacity: 1; transform: none; }
 
     .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .section-title { font-size: 1.4rem; font-weight: 700; }
@@ -684,6 +683,7 @@
   const SUPABASE_KEY = 'sb_publishable_zRHw5xW6r5z7dzSmQLSf5Q_mB6gdKY5';
   const BUCKET_NAME = 'plan-photos';
   const ADMIN_USER_ID = '466cc9b1-5cc9-4764-9090-662ce625ffac';
+  const TESSERACT_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
   const MAX_UPLOAD_EDGE = 1800;
   const UPLOAD_JPEG_QUALITY = 0.82;
   const NOTIFY_PREF_KEY = 'planrabot_notify_enabled';
@@ -703,6 +703,7 @@
   let currentUser = null;
   let currentFile = null;
   let loadedImg = null;
+  let tesseractLoadPromise = null;
   let cachedPlans = [];
   let sharedTags = { customer: [...DEFAULT_CUSTOMERS], alloy: [...DEFAULT_ALLOYS] };
   let suspectTags = { customer: [], alloy: [] };
@@ -880,7 +881,7 @@
     if (document.visibilityState === 'visible') resetUnreadTitle();
   });
 
-  // Вкладки
+  // Вкладки (мгновенно, без задержки)
   const navButtons = document.querySelectorAll('.nav-btn');
   const sections = document.querySelectorAll('.tab-section');
 
@@ -891,15 +892,9 @@
     }
     navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
     sections.forEach(sec => {
-      if (sec.id === `tab-${tabName}`) {
-        sec.classList.add('active');
-        requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.add('visible')));
-      } else {
-        sec.classList.remove('visible');
-        setTimeout(() => {
-          if (!sec.classList.contains('visible')) sec.classList.remove('active');
-        }, 220);
-      }
+      const isTarget = sec.id === `tab-${tabName}`;
+      sec.classList.toggle('active', isTarget);
+      sec.classList.toggle('visible', isTarget);
     });
     if (tabName === 'stats') renderStats();
   }
@@ -1255,6 +1250,23 @@
   dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]); });
   fileInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); });
 
+  function ensureTesseractLoaded() {
+    if (typeof window.Tesseract !== 'undefined') return Promise.resolve();
+    if (tesseractLoadPromise) return tesseractLoadPromise;
+    tesseractLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = TESSERACT_SRC;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => {
+        tesseractLoadPromise = null;
+        reject(new Error('Не удалось загрузить OCR-модуль'));
+      };
+      document.head.appendChild(s);
+    });
+    return tesseractLoadPromise;
+  }
+
   function handleFile(file) {
     if (!file.type.startsWith('image/')) { showToast('Выберите изображение (JPG, PNG, WEBP)', 'error'); return; }
     currentFile = file;
@@ -1332,14 +1344,15 @@
   }
 
   async function runOCR() {
-    if (!loadedImg || typeof Tesseract === 'undefined') return;
+    if (!loadedImg) return;
     ocrProgressBar.style.display = 'block';
     ocrProgressFill.style.width = '5%';
-    ocrStatusText.textContent = 'Читаю план целиком...';
+    ocrStatusText.textContent = 'Подключаю OCR и читаю план...';
     runOcrBtn.disabled = true;
     try {
+      await ensureTesseractLoaded();
       const processedCanvas = buildPreprocessedCanvas();
-      const result = await Tesseract.recognize(processedCanvas, 'rus+eng', {
+      const result = await window.Tesseract.recognize(processedCanvas, 'rus+eng', {
         tessedit_pageseg_mode: '6',
         logger: (m) => {
           if (m.status === 'recognizing text') {
@@ -1643,15 +1656,15 @@
     const { data } = await sb.auth.getSession();
     currentUser = data.session?.user || null;
     updateAuthUI();
-    await fetchSharedTags();
-    await fetchPlans();
+    renderAll();
+    await Promise.all([fetchSharedTags(), fetchPlans()]);
+    renderAll();
     subscribeRealtime();
 
     sb.auth.onAuthStateChange(async (_event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
-      await fetchSharedTags();
-      await fetchPlans();
+      await Promise.all([fetchSharedTags(), fetchPlans()]);
     });
   })();
 
